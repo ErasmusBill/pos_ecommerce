@@ -1,0 +1,152 @@
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from common.cache import CacheDep
+from common.pagination import PaginationDep
+from common.response import CustomResponse
+from dbconfig.db import get_session
+from inventory.schema import (
+    AuditStockCreate,
+    CategoryCreate,
+    CategoryUpdate,
+    InventoryTransactionCreate,
+    ProductCreate,
+    ProductUpdate,
+)
+from inventory.selectors import (
+    get_category_by_id,
+    get_product_by_code,
+    get_product_by_id,
+    list_categories,
+    list_product_audits,
+    list_product_transactions,
+    list_products,
+)
+from inventory.services import (
+    create_category,
+    create_product,
+    delete_category,
+    delete_product,
+    record_inventory_transaction,
+    record_stock_audit,
+    update_category,
+    update_product,
+    upload_product_image,
+)
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+router = APIRouter(prefix="/inventory", tags=["inventory"])
+
+
+# --- Category routes ---
+
+
+@router.post("/categories", status_code=status.HTTP_201_CREATED)
+async def create_category_route(data: CategoryCreate, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await create_category(session, data, cache)
+
+
+@router.get("/categories")
+async def list_categories_route(
+    session: SessionDep,
+    pagination: PaginationDep,
+    cache: CacheDep,
+    search: str | None = Query(default=None, description="Search categories by name"),
+) -> CustomResponse:
+    return await list_categories(session, pagination, cache=cache, search=search)
+
+
+@router.get("/categories/{category_id}")
+async def get_category_route(category_id: uuid.UUID, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await get_category_by_id(session, category_id, cache)
+
+
+@router.patch("/categories/{category_id}")
+async def update_category_route(category_id: uuid.UUID, data: CategoryUpdate, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await update_category(session, category_id, data, cache)
+
+
+@router.delete("/categories/{category_id}")
+async def delete_category_route(category_id: uuid.UUID, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await delete_category(session, category_id, cache)
+
+
+# --- Stock transaction, audit & POS lookup routes ---
+
+
+@router.post("/transactions", status_code=status.HTTP_201_CREATED)
+async def record_transaction_route(data: InventoryTransactionCreate, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await record_inventory_transaction(session, data, cache)
+
+
+@router.post("/audits", status_code=status.HTTP_201_CREATED)
+async def record_audit_route(data: AuditStockCreate, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await record_stock_audit(session, data, cache)
+
+
+@router.get("/lookup/{code}")
+async def lookup_product_route(code: str, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await get_product_by_code(session, code, cache)
+
+
+# --- Product routes ---
+
+
+@router.post("/products", status_code=status.HTTP_201_CREATED)
+async def create_product_route(data: ProductCreate, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await create_product(session, data, cache)
+
+
+@router.get("/products")
+async def list_products_route(
+    session: SessionDep,
+    pagination: PaginationDep,
+    cache: CacheDep,
+    search: str | None = Query(default=None, description="Search by name, SKU, or barcode"),
+    category_id: uuid.UUID | None = Query(default=None),
+    is_active: bool | None = Query(default=None),
+    low_stock_only: bool = Query(default=False),
+) -> CustomResponse:
+    return await list_products(
+        session,
+        pagination,
+        cache=cache,
+        search=search,
+        category_id=category_id,
+        is_active=is_active,
+        low_stock_only=low_stock_only,
+    )
+
+
+@router.get("/products/{product_id}")
+async def get_product_route(product_id: uuid.UUID, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await get_product_by_id(session, product_id, cache)
+
+
+@router.patch("/products/{product_id}")
+async def update_product_route(product_id: uuid.UUID, data: ProductUpdate, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await update_product(session, product_id, data, cache)
+
+
+@router.delete("/products/{product_id}")
+async def delete_product_route(product_id: uuid.UUID, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await delete_product(session, product_id, cache)
+
+
+@router.post("/products/{product_id}/image")
+async def upload_product_image_route(product_id: uuid.UUID, session: SessionDep, cache: CacheDep, file: UploadFile = File(...)) -> CustomResponse:
+    return await upload_product_image(session, product_id, file, cache)
+
+
+@router.get("/products/{product_id}/transactions")
+async def list_product_transactions_route(product_id: uuid.UUID, session: SessionDep, pagination: PaginationDep) -> CustomResponse:
+    return await list_product_transactions(session, product_id, pagination)
+
+
+@router.get("/products/{product_id}/audits")
+async def list_product_audits_route(product_id: uuid.UUID, session: SessionDep, pagination: PaginationDep) -> CustomResponse:
+    return await list_product_audits(session, product_id, pagination)

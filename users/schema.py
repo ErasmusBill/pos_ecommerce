@@ -1,0 +1,161 @@
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+
+class PermissionBase(BaseModel):
+    """Shared fields for Permission schemas."""
+
+    name: str
+    description: str | None = None
+
+
+class PermissionCreate(PermissionBase):
+    """Schema for creating a permission."""
+
+
+class PermissionRead(PermissionBase):
+    """Schema for returning a permission."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+
+
+class RoleBase(BaseModel):
+    """Shared fields for Role schemas."""
+
+    name: str
+    description: str | None = None
+
+
+class RoleCreate(RoleBase):
+    """Schema for creating a role."""
+
+    permission_ids: list[uuid.UUID] = Field(default_factory=list)
+
+
+class RoleRead(RoleBase):
+    """Schema for returning a role with its permissions."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    permissions: list[PermissionRead] = Field(default_factory=list)
+
+
+class ProfileUpdate(BaseModel):
+    """Schema for partially updating user profile information."""
+
+    bio: str | None = None
+    avatar_url: str | None = None
+    avatar_blurhash: str | None = None
+    avatar_thumbnail: str | None = None
+
+
+class ProfileRead(ProfileUpdate):
+    """Schema for returning a user's profile."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    user_id: uuid.UUID
+
+
+class UserBase(BaseModel):
+    """Shared public fields for User schemas."""
+
+    first_name: str
+    last_name: str
+    email: EmailStr
+
+
+class UserCreate(UserBase):
+    """Schema for registering a new user (excludes privileged flags)."""
+
+    password: str = Field(min_length=8)
+
+
+class UserUpdate(BaseModel):
+    """Schema for partially updating a user."""
+
+    first_name: str | None = None
+    last_name: str | None = None
+    email: EmailStr | None = None
+
+
+class UserRead(UserBase):
+    """Schema for returning a user without exposing hashed_password."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    is_active: bool
+    is_email_verified: bool
+    is_superuser: bool
+    created_at: datetime
+    updated_at: datetime
+    profile: ProfileRead | None = None
+    roles: list[RoleRead] = Field(default_factory=list)
+
+
+class ChangePasswordRequest(BaseModel):
+    """Schema for changing a user's password."""
+
+    current_password: str
+    new_password: str = Field(min_length=8)
+
+
+class PasswordResetRequest(BaseModel):
+    """Schema for requesting a password reset email."""
+
+    email: EmailStr
+
+
+class PasswordResetConfirm(BaseModel):
+    """Schema for confirming a password reset with a token."""
+
+    token: str
+    new_password: str = Field(min_length=8)
+
+
+class AccountActivationConfirm(BaseModel):
+    """Schema for activating a user account with a token."""
+
+    token: str
+
+
+class ResendActivationRequest(BaseModel):
+    """Schema for requesting a new account activation email."""
+
+    email: EmailStr
+
+
+class LoginRequest(BaseModel):
+    """Credentials payload for JWT login."""
+
+    email: EmailStr
+    password: str
+
+
+class RefreshTokenRequest(BaseModel):
+    """Payload for rotating a refresh token."""
+
+    refresh_token: str
+
+
+class LogoutRequest(BaseModel):
+    """Optional refresh token to revoke on logout."""
+
+    refresh_token: str | None = None
+
+
+class TokenResponse(BaseModel):
+    """JWT access + refresh token pair returned on login/refresh."""
+
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    user: UserRead
+

@@ -1,0 +1,294 @@
+import uuid
+
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from fastapi import HTTPException, status
+from sqlalchemy import Select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+from sqlmodel import select
+
+from common.cache import CacheBackend
+from common.pagination import PaginatedResponse, PaginationParams, paginate
+from common.response import CustomResponse
+from sales.models import (
+    DeliveryTracking,
+    POSShift,
+    PaymentMethod,
+    Sale,
+    SaleChannel,
+    SaleStatus,
+    SaleTag,
+)
+from sales.schema import DeliveryRead, SaleRead, SaleTagRead, ZReportRead
+
+SALE_CACHE_TTL_SECONDS = 300
+SALES_LIST_CACHE_TTL_SECONDS = 60
+SALES_LIST_VERSION_KEY = "sales:list:version"
+SALE_TAGS_LIST_VERSION_KEY = "sales:tags:list:version"
+
+
+def sale_cache_key(sale_id: uuid.UUID) -> str:
+    return f"sales:sale:{sale_id}"
+
+
+def sale_receipt_cache_key(receipt_number: str) -> str:
+    return f"sales:receipt:{receipt_number.strip().upper()}"
+
+
+async def invalidate_sale_cache(cache: CacheBackend | None, sale_id: uuid.UUID | None = None, receipt_number: str | None = None) -> None:
+    """Invalidate single-sale, receipt-number, and sales list caches after a commit."""
+    if cache is None:
+        return
+    keys = [k for k in (
+        sale_cache_key(sale_id) if sale_id is not None else None,
+        sale_receipt_cache_key(receipt_number) if receipt_number else None,
+    ) if k is not None]
+    if keys:
+        await cache.delete(*keys)
+    await cache.incr(SALES_LIST_VERSION_KEY)
+
+
+async def invalidate_sale_tag_cache(cache: CacheBackend | None) -> None:
+    """Invalidate sale tag list caches after a commit."""
+    if cache is None:
+        return
+    await cache.incr(SALE_TAGS_LIST_VERSION_KEY)
+    await cache.incr(SALES_LIST_VERSION_KEY)
+
+
+def _sale_base_query() -> Select[tuple[Sale]]:
+    """Select Sale with its items, tags, and 1:1 delivery tracking eagerly loaded."""
+    return select(Sale).options(
+        selectinload(Sale.items),
+        selectinload(Sale.tags),
+        selectinload(Sale.delivery),
+    )
+
+
+async def get_sale_by_id(session: AsyncSession, sale_id: uuid.UUID, cache: CacheBackend | None = None) -> CustomResponse:
+    """Fetch a single sale by ID using cache-aside."""
+    key = sale_cache_key(sale_id)
+    if cache is not None:
+        cached = await cache.get(key)
+        if cached is not None:
+            return CustomResponse(
+                message="Sale retrieved successfully",
+                data=SaleRead.model_validate_json(cached),
+                status_code=status.HTTP_200_OK,
+            )
+
+    sale = (
+        await session.execute(_sale_base_query().where(Sale.id == sale_id))
+    ).scalar_one_or_none()
+    if sale is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Sale not found"
+        )
+
+    sale_read = SaleRead.model_validate(sale)
+    if cache is not None:
+        await cache.set(key, sale_read.model_dump_json(), ex=SALE_CACHE_TTL_SECONDS)
+
+    return CustomResponse(
+        message="Sale retrieved successfully",
+        data=sale_read,
+        status_code=status.HTTP_200_OK,
+    )
+
+
+async def get_sale_by_receipt(session: AsyncSession, receipt_number: str, cache: CacheBackend | None = None) -> CustomResponse:
+    """Fetch a single sale by receipt number using cache-aside."""
+    cleaned = receipt_number.strip().upper()
+    key = sale_receipt_cache_key(cleaned)
+    if cache is not None:
+        cached = await cache.get(key)
+        if cached is not None:
+            return CustomResponse(
+                message="Sale retrieved successfully",
+                data=SaleRead.model_validate_json(cached),
+                status_code=status.HTTP_200_OK,
+            )
+
+    sale = (
+        await session.execute(_sale_base_query().where(Sale.receipt_number == cleaned))
+    ).scalar_one_or_none()
+    if sale is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Sale not found"
+        )
+
+    sale_read = SaleRead.model_validate(sale)
+    if cache is not None:
+        await cache.set(key, sale_read.model_dump_json(), ex=SALE_CACHE_TTL_SECONDS)
+
+    return CustomResponse(
+        message="Sale retrieved successfully",
+        data=sale_read,
+        status_code=status.HTTP_200_OK,
+    )
+
+
+async def list_sales(session: AsyncSession, params: PaginationParams, cache: CacheBackend | None = None, channel: SaleChannel | None = None, status_filter: SaleStatus | None = None, customer_id: uuid.UUID | None = None, search: str | None = None) -> CustomResponse:
+    """Return paginated sales with channel/status/customer filters and versioned caching."""
+    list_key: str | None = None
+    if cache is not None:
+        version = (await cache.get(SALES_LIST_VERSION_KEY)) or "0"
+        q = (search or "").strip().lower()
+        ch = channel.value if channel is not None else "all"
+        st = status_filter.value if status_filter is not None else "all"
+        list_key = (
+            f"sales:list:v{version}:p={params.page}:s={params.page_size}"
+            f":ch={ch}:st={st}:cust={customer_id}:q={q}"
+        )
+        cached = await cache.get(list_key)
+        if cached is not None:
+            return CustomResponse(
+                message="Sales retrieved successfully",
+                data=PaginatedResponse[SaleRead].model_validate_json(cached),
+                status_code=status.HTTP_200_OK,
+            )
+
+    stmt = _sale_base_query().order_by(Sale.created_at.desc())
+    if channel is not None:
+        stmt = stmt.where(Sale.channel == channel)
+    if status_filter is not None:
+        stmt = stmt.where(Sale.status == status_filter)
+    if customer_id is not None:
+        stmt = stmt.where(Sale.customer_id == customer_id)
+    if search:
+        stmt = stmt.where(Sale.receipt_number.ilike(f"%{search.strip()}%"))
+
+    page_result = await paginate(session, stmt, params)
+    response_data = PaginatedResponse[SaleRead](
+        items=[SaleRead.model_validate(s) for s in page_result.items],
+        total=page_result.total,
+        page=page_result.page,
+        page_size=page_result.page_size,
+        pages=page_result.pages,
+    )
+
+    if cache is not None and list_key is not None:
+        await cache.set(list_key, response_data.model_dump_json(), ex=SALES_LIST_CACHE_TTL_SECONDS)
+
+    return CustomResponse(
+        message="Sales retrieved successfully",
+        data=response_data,
+        status_code=status.HTTP_200_OK,
+    )
+
+
+async def list_sale_tags(session: AsyncSession, params: PaginationParams, cache: CacheBackend | None = None) -> CustomResponse:
+    """Return paginated sale tags with versioned caching."""
+    list_key: str | None = None
+    if cache is not None:
+        version = (await cache.get(SALE_TAGS_LIST_VERSION_KEY)) or "0"
+        list_key = f"sales:tags:list:v{version}:p={params.page}:s={params.page_size}"
+        cached = await cache.get(list_key)
+        if cached is not None:
+            return CustomResponse(
+                message="Sale tags retrieved successfully",
+                data=PaginatedResponse[SaleTagRead].model_validate_json(cached),
+                status_code=status.HTTP_200_OK,
+            )
+
+    stmt = select(SaleTag).order_by(SaleTag.name)
+    page_result = await paginate(session, stmt, params)
+    response_data = PaginatedResponse[SaleTagRead](
+        items=[SaleTagRead.model_validate(t) for t in page_result.items],
+        total=page_result.total,
+        page=page_result.page,
+        page_size=page_result.page_size,
+        pages=page_result.pages,
+    )
+
+    if cache is not None and list_key is not None:
+        await cache.set(list_key, response_data.model_dump_json(), ex=SALES_LIST_CACHE_TTL_SECONDS)
+
+    return CustomResponse(
+        message="Sale tags retrieved successfully",
+        data=response_data,
+        status_code=status.HTTP_200_OK,
+    )
+
+
+async def get_delivery_by_tracking(session: AsyncSession, tracking_number: str) -> CustomResponse:
+    """Look up delivery & shipment status by tracking number."""
+    cleaned = tracking_number.strip().upper()
+    delivery = (
+        await session.execute(
+            select(DeliveryTracking).where(DeliveryTracking.tracking_number == cleaned)
+        )
+    ).scalar_one_or_none()
+    if delivery is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Tracking number not found"
+        )
+    return CustomResponse(
+        message="Delivery tracking retrieved successfully",
+        data=DeliveryRead.model_validate(delivery),
+        status_code=status.HTTP_200_OK,
+    )
+
+
+async def get_shift_z_report(session: AsyncSession, shift_id: uuid.UUID) -> CustomResponse:
+    """Compute a POS shift Z-report summarizing sales and cash reconciliation."""
+    shift = (
+        await session.execute(select(POSShift).where(POSShift.id == shift_id))
+    ).scalar_one_or_none()
+    if shift is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="POS shift not found"
+        )
+
+    end_time = shift.closed_at or datetime.now(timezone.utc)
+    stmt = (
+        select(Sale)
+        .where(Sale.channel == SaleChannel.POS)
+        .where(Sale.cashier_id == shift.cashier_id)
+        .where(Sale.status == SaleStatus.COMPLETED)
+        .where(Sale.created_at >= shift.opened_at)
+        .where(Sale.created_at <= end_time)
+    )
+    sales = list((await session.execute(stmt)).scalars().all())
+
+    by_method: dict[str, Decimal] = {m.value: Decimal("0.00") for m in PaymentMethod}
+    gross_sales = Decimal("0.00")
+    total_discounts = Decimal("0.00")
+    total_tax = Decimal("0.00")
+    net_sales = Decimal("0.00")
+
+    for s in sales:
+        gross_sales += s.subtotal
+        total_discounts += s.discount_amount
+        total_tax += s.tax_amount
+        net_sales += s.total_amount
+        by_method[s.payment_method.value] += s.total_amount
+
+    expected_cash = shift.expected_cash if shift.expected_cash is not None else (
+        shift.opening_float + by_method[PaymentMethod.CASH.value]
+    )
+
+    report = ZReportRead(
+        shift_id=shift.id,
+        cashier_id=shift.cashier_id,
+        status=shift.status,
+        opened_at=shift.opened_at,
+        closed_at=shift.closed_at,
+        total_sales_count=len(sales),
+        gross_sales=gross_sales,
+        total_discounts=total_discounts,
+        total_tax=total_tax,
+        net_sales=net_sales,
+        totals_by_payment_method=by_method,
+        opening_float=shift.opening_float,
+        expected_cash=expected_cash,
+        closing_cash_counted=shift.closing_cash_counted,
+        variance=shift.variance,
+    )
+    return CustomResponse(
+        message="POS Z-report generated successfully",
+        data=report,
+        status_code=status.HTTP_200_OK,
+    )

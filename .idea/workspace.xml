@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="fbe2720f-7e3c-4252-901a-8fdee21490aa" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/common/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/common/models.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/common/routes.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/common/schema.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/common/selectors.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/common/services.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/dbconfig/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/dbconfig/db.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/inventory/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/inventory/models.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/inventory/routes.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/inventory/schema.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/inventory/selectors.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/inventory/services.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/users/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/users/models.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/users/routes.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/users/schema.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/users/selectors.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/users/services.py" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Python Script" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0" />
+      <entry key="S10" value="1.0" />
+      <entry key="S30" value="1.0" />
+      <entry key="S60" value="1.0" />
+      <entry key="M2" value="1.0" />
+      <entry key="M5" value="1.0" />
+      <entry key="M10" value="1.0" />
+      <entry key="M15" value="1.0" />
+      <entry key="M30" value="1.0000000000000022" />
+      <entry key="H1" value="1.0000004926305783" />
+      <entry key="H2" value="1.0074928928757756" />
+      <entry key="H4" value="1.924190540876221" />
+      <entry key="D1" value="52.09504729096038" />
+      <entry key="W1" value="102.65186795056674" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="9.88063398288309E-251" />
+      <entry key="M5" value="2.821933765494303E-100" />
+      <entry key="M10" value="4.091414844181737E-50" />
+      <entry key="M15" value="2.1548204682818916E-33" />
+      <entry key="M30" value="1.1363254418479008E-16" />
+      <entry key="H1" value="2.6107015794189578E-8" />
+      <entry key="H2" value="3.9576445442686056E-4" />
+      <entry key="H4" value="0.04872924158823091" />
+      <entry key="D1" value="2.690029509227204" />
+      <entry key="W1" value="5.350330803098784" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.7474246243174691" />
+      <entry key="MS500" value="0.94343825089536" />
+      <entry key="S2" value="0.9855493369393707" />
+      <entry key="S5" value="0.9941944812159504" />
+      <entry key="S10" value="0.9970930153280337" />
+      <entry key="S30" value="0.9990300646389034" />
+      <entry key="S60" value="0.9995149146655609" />
+      <entry key="M2" value="0.9997574279121715" />
+      <entry key="M5" value="0.9999029641030088" />
+      <entry key="M10" value="0.9999514808744516" />
+      <entry key="M15" value="0.9999676536547282" />
+      <entry key="M30" value="0.9999838266965785" />
+      <entry key="H1" value="0.999992431997703" />
+      <entry key="H2" value="1.0078841958603633" />
+      <entry key="H4" value="1.972892091526742" />
+      <entry key="D1" value="54.78484082731469" />
+      <entry key="W1" value="108.00213177881596" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 8,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3MqQCFZtRM2hNBwRZoVbfvmclvy" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/khelly/Desktop/maud&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.fileTypes&quot;
+  }
+}</component>
+  <component name="RecentsManager">
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$" />
+    </key>
+  </component>
+  <component name="RunManager">
+    <configuration name="main" type="PythonConfigurationType" factoryName="Python" nameIsGenerated="true">
+      <module name="maud" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="RUN_TOOL" value="" />
+      <option name="RUN_AS_SCRIPT" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/main.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-python-sdk-342d7f33e45b-e0583fc556d1-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-263.7307.351" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="fbe2720f-7e3c-4252-901a-8fdee21490aa" name="Changes" comment="" />
+      <created>1796075488916</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1796075488916</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>

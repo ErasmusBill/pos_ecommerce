@@ -1,0 +1,125 @@
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from common.cache import CacheDep
+from common.pagination import PaginationDep
+from common.rate_limit import rate_limit
+from common.response import CustomResponse
+from dbconfig.db import get_session
+from sales.models import SaleChannel, SaleStatus
+from sales.schema import (
+    DeliveryUpdate,
+    POSShiftCloseRequest,
+    POSShiftOpenRequest,
+    SaleCreate,
+    SaleStatusUpdate,
+    SaleTagCreate,
+)
+from sales.selectors import (
+    get_delivery_by_tracking,
+    get_sale_by_id,
+    get_sale_by_receipt,
+    get_shift_z_report,
+    list_sale_tags,
+    list_sales,
+)
+from sales.services import (
+    close_pos_shift,
+    create_sale,
+    create_sale_tag,
+    open_pos_shift,
+    update_sale_delivery,
+    update_sale_status,
+)
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+router = APIRouter(prefix="/sales", tags=["sales"])
+
+
+# --- Tag & Receipt lookup routes (before /{sale_id} to avoid UUID conflicts) ---
+
+
+@router.post("/tags", status_code=status.HTTP_201_CREATED)
+async def create_sale_tag_route(data: SaleTagCreate, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await create_sale_tag(session, data, cache)
+
+
+@router.get("/tags")
+async def list_sale_tags_route(session: SessionDep, pagination: PaginationDep, cache: CacheDep) -> CustomResponse:
+    return await list_sale_tags(session, pagination, cache)
+
+
+@router.get("/receipt/{receipt_number}")
+async def get_sale_by_receipt_route(receipt_number: str, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await get_sale_by_receipt(session, receipt_number, cache)
+
+
+@router.get("/tracking/{tracking_number}")
+async def get_delivery_by_tracking_route(tracking_number: str, session: SessionDep) -> CustomResponse:
+    return await get_delivery_by_tracking(session, tracking_number)
+
+
+# --- POS Shift & Z-report routes ---
+
+
+@router.post("/shifts/open", status_code=status.HTTP_201_CREATED)
+async def open_pos_shift_route(data: POSShiftOpenRequest, session: SessionDep) -> CustomResponse:
+    return await open_pos_shift(session, data)
+
+
+@router.post("/shifts/{shift_id}/close")
+async def close_pos_shift_route(shift_id: uuid.UUID, data: POSShiftCloseRequest, session: SessionDep) -> CustomResponse:
+    return await close_pos_shift(session, shift_id, data)
+
+
+@router.get("/shifts/{shift_id}/z-report")
+async def get_shift_z_report_route(shift_id: uuid.UUID, session: SessionDep) -> CustomResponse:
+    return await get_shift_z_report(session, shift_id)
+
+
+# --- Sale / Order routes ---
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[Depends(rate_limit())])
+async def create_sale_route(data: SaleCreate, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await create_sale(session, data, cache)
+
+
+@router.get("")
+async def list_sales_route(
+    session: SessionDep,
+    pagination: PaginationDep,
+    cache: CacheDep,
+    channel: SaleChannel | None = Query(default=None),
+    status_filter: SaleStatus | None = Query(default=None, alias="status"),
+    customer_id: uuid.UUID | None = Query(default=None),
+    search: str | None = Query(default=None, description="Search by receipt number"),
+) -> CustomResponse:
+    return await list_sales(
+        session,
+        pagination,
+        cache=cache,
+        channel=channel,
+        status_filter=status_filter,
+        customer_id=customer_id,
+        search=search,
+    )
+
+
+@router.get("/{sale_id}")
+async def get_sale_route(sale_id: uuid.UUID, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await get_sale_by_id(session, sale_id, cache)
+
+
+@router.patch("/{sale_id}/status")
+async def update_sale_status_route(sale_id: uuid.UUID, data: SaleStatusUpdate, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await update_sale_status(session, sale_id, data, cache)
+
+
+@router.patch("/{sale_id}/delivery")
+async def update_sale_delivery_route(sale_id: uuid.UUID, data: DeliveryUpdate, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await update_sale_delivery(session, sale_id, data, cache)
