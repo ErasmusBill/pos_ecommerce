@@ -1,3 +1,5 @@
+import secrets
+import string
 import uuid
 from datetime import datetime, timezone
 
@@ -58,6 +60,12 @@ async def _get_product_or_404(session: AsyncSession, product_id: uuid.UUID) -> P
             status_code=status.HTTP_404_NOT_FOUND, detail="Product not found"
         )
     return product
+
+
+def _generate_product_sku() -> str:
+    alphabet = string.ascii_uppercase + string.digits
+    suffix = "".join(secrets.choice(alphabet) for _ in range(12))
+    return f"SKU-{suffix}"
 
 
 async def create_category(session: AsyncSession, data: CategoryCreate, cache: CacheBackend | None = None) -> CustomResponse:
@@ -124,6 +132,43 @@ async def update_category(session: AsyncSession, category_id: uuid.UUID, data: C
     )
 
 
+async def upload_category_image(session: AsyncSession, category_id: uuid.UUID, file: UploadFile, cache: CacheBackend | None = None) -> CustomResponse:
+    """Compress, thumbnail, BlurHash, and save a category image."""
+    category = await _get_category_or_404(session, category_id)
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty"
+        )
+
+    processed = process_image(raw_bytes)
+    image_url, thumbnail_url = save_processed_image(processed, subdir="categories")
+    old_image, old_thumb = category.image_url, category.thumbnail
+
+    category.image_url = image_url
+    category.thumbnail = thumbnail_url
+    category.blurhash = processed.blurhash
+    category.updated_at = datetime.now(timezone.utc)
+
+    try:
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        delete_saved_image(image_url)
+        delete_saved_image(thumbnail_url)
+        raise
+
+    delete_saved_image(old_image)
+    delete_saved_image(old_thumb)
+    await invalidate_category_cache(cache, category.id)
+    await session.refresh(category)
+    return CustomResponse(
+        message="Category image uploaded successfully",
+        data=CategoryRead.model_validate(category),
+        status_code=status.HTTP_200_OK,
+    )
+
+
 async def delete_category(session: AsyncSession, category_id: uuid.UUID, cache: CacheBackend | None = None) -> CustomResponse:
     """Delete an empty category and invalidate caches."""
     category = await _get_category_or_404(session, category_id)
@@ -155,8 +200,11 @@ async def delete_category(session: AsyncSession, category_id: uuid.UUID, cache: 
 async def create_product(session: AsyncSession, data: ProductCreate, cache: CacheBackend | None = None) -> CustomResponse:
     """Create a product (and initial stock transaction if quantity > 0) atomically."""
     await _get_category_or_404(session, data.category_id)
+    sku = data.sku.strip() if data.sku is not None else ""
+    if not sku:
+        sku = _generate_product_sku()
 
-    code_filters = [Product.sku == data.sku]
+    code_filters = [Product.sku == sku]
     if data.barcode:
         code_filters.append(Product.barcode == data.barcode)
     existing = (
@@ -168,7 +216,7 @@ async def create_product(session: AsyncSession, data: ProductCreate, cache: Cach
             detail="A product with this SKU or barcode already exists",
         )
 
-    product = Product(**data.model_dump())
+    product = Product(**data.model_dump(exclude={"sku"}), sku=sku)
     try:
         session.add(product)
         await session.flush()

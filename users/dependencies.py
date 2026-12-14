@@ -2,7 +2,7 @@ import uuid
 from collections.abc import Callable, Coroutine
 from typing import Annotated, Any
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +14,7 @@ from users.selectors import get_user_by_id
 from users.services import access_blocklist_cache_key
 
 bearer_scheme = HTTPBearer(auto_error=True)
+optional_bearer_scheme = HTTPBearer(auto_error=False)
 
 
 async def get_current_user(
@@ -64,6 +65,24 @@ async def get_current_user(
 
 
 CurrentUserDep = Annotated[UserRead, Depends(get_current_user)]
+
+
+async def get_optional_current_user(
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    cache: CacheDep,
+) -> UserRead | None:
+    """Authenticate when a caller provides a bearer token, otherwise allow anonymous access."""
+    credentials = await optional_bearer_scheme(request)
+    if credentials is None:
+        return None
+    return await get_current_user(credentials, session, cache)
+
+
+OptionalCurrentUserDep = Annotated[
+    UserRead | None,
+    Depends(get_optional_current_user),
+]
 
 
 async def require_superuser(current_user: CurrentUserDep) -> UserRead:

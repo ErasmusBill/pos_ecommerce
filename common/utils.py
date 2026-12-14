@@ -59,7 +59,10 @@ def create_access_token(subject: str, extra_claims: dict[str, Any] | None = None
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM), jti
 
 
-def create_refresh_token(subject: str) -> tuple[str, str, int]:
+def create_refresh_token(
+    subject: str,
+    extra_claims: dict[str, Any] | None = None,
+) -> tuple[str, str, int]:
     """Create a signed JWT refresh token and return (encoded_jwt, jti, ttl_seconds)."""
     now = datetime.now(timezone.utc)
     jti = uuid.uuid4().hex
@@ -71,6 +74,8 @@ def create_refresh_token(subject: str) -> tuple[str, str, int]:
         "iat": now,
         "exp": now + timedelta(seconds=ttl_seconds),
     }
+    if extra_claims:
+        payload.update(extra_claims)
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM), jti, ttl_seconds
 
 

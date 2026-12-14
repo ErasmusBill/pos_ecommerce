@@ -4,7 +4,7 @@ from enum import Enum
 
 from sqlmodel import Field
 
-from common.models import BaseDBModel
+from common.models import TenantScoped
 
 
 class NotificationChannel(str, Enum):
@@ -25,7 +25,7 @@ class NotificationType(str, Enum):
     SYSTEM = "system"
 
 
-class Notification(BaseDBModel, table=True):
+class Notification(TenantScoped, table=True):
     """Persistent in-app notification with optional email dispatch."""
 
     __tablename__ = "notifications"

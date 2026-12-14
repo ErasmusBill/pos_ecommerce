@@ -72,9 +72,13 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    """Schema for registering a new user (excludes privileged flags)."""
+    """Schema for registering a user; activation is reserved for superusers."""
 
     password: str = Field(min_length=8)
+    is_active: bool | None = Field(
+        default=None,
+        description="Superusers may set true to activate the account and verify its email immediately.",
+    )
 
 
 class UserUpdate(BaseModel):
@@ -83,6 +87,10 @@ class UserUpdate(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
     email: EmailStr | None = None
+
+
+class UserStatusUpdate(BaseModel):
+    is_active: bool
 
 
 class UserRead(UserBase):
@@ -98,6 +106,11 @@ class UserRead(UserBase):
     updated_at: datetime
     profile: ProfileRead | None = None
     roles: list[RoleRead] = Field(default_factory=list)
+
+
+class UserStatusResponse(BaseModel):
+    message: str
+    data: UserRead
 
 
 class ChangePasswordRequest(BaseModel):
@@ -137,6 +150,7 @@ class LoginRequest(BaseModel):
 
     email: EmailStr
     password: str
+    tenant_id: uuid.UUID | None = None
 
 
 class RefreshTokenRequest(BaseModel):
@@ -157,5 +171,11 @@ class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+    tenant_id: uuid.UUID | None = None
     user: UserRead
+
+
+class TokenResponseEnvelope(BaseModel):
+    message: str
+    data: TokenResponse
 

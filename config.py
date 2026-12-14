@@ -19,6 +19,7 @@ class Settings(BaseSettings):
 
     # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./app.db"
+    SEED_ADMIN_PASSWORD: str = ""
 
     # Redis
     REDIS_URL: str = "redis://localhost:6379/0"
@@ -43,7 +44,7 @@ class Settings(BaseSettings):
     EMAIL_FROM: str = "no-reply@example.com"
 
     # Payment Gateways
-    PAYSTACK_SECRET_KEY: str = ""
+    PAYMENT_CREDENTIAL_ENCRYPTION_KEY: str = ""
     STRIPE_WEBHOOK_SECRET: str = ""
 
     # Rate Limiting

@@ -4,7 +4,7 @@ from enum import Enum
 from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, Relationship
 
-from common.models import BaseDBModel
+from common.models import TenantScoped
 from inventory.models import Product
 from sales.models import SaleChannel
 
@@ -17,7 +17,7 @@ class CartStatus(str, Enum):
     ABANDONED = "abandoned"
 
 
-class Cart(BaseDBModel, table=True):
+class Cart(TenantScoped, table=True):
     """Persistent shopping cart for logged-in users, guest sessions, or held POS orders."""
 
     __tablename__ = "carts"
@@ -37,11 +37,18 @@ class Cart(BaseDBModel, table=True):
         return f"<Cart(id={self.id}, user_id={self.user_id}, session_id={self.session_id}, status={self.status})>"
 
 
-class CartItem(BaseDBModel, table=True):
+class CartItem(TenantScoped, table=True):
     """Line item inside a Cart referencing a live Product."""
 
     __tablename__ = "cart_items"
-    __table_args__ = (UniqueConstraint("cart_id", "product_id", name="uq_cart_product"),)
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "cart_id",
+            "product_id",
+            name="uq_cart_product",
+        ),
+    )
 
     cart_id: uuid.UUID = Field(foreign_key="carts.id")
     product_id: uuid.UUID = Field(foreign_key="products.id")

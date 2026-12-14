@@ -12,8 +12,12 @@ from dbconfig.db import create_db_and_tables, engine
 from discount.routes import router as discount_router
 from inventory.routes import router as inventory_router
 from notification.routes import router as notification_router
-from payments.routes import router as payments_router
+from payments.routes import (
+    paystack_webhook_router,
+    router as payments_router,
+)
 from sales.routes import router as sales_router
+from tenancy.routes import router as tenancy_router
 from users.routes import router as users_router
 
 
@@ -41,11 +45,13 @@ app.add_middleware(
 settings.MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=str(settings.MEDIA_ROOT)), name="media")
 app.include_router(users_router)
+app.include_router(tenancy_router)
 app.include_router(inventory_router)
 app.include_router(discount_router)
 app.include_router(cart_router)
 app.include_router(sales_router)
 app.include_router(payments_router)
+app.include_router(paystack_webhook_router)
 app.include_router(notification_router)
 
 

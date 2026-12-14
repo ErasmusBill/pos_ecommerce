@@ -31,6 +31,9 @@ class CategoryRead(CategoryBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    image_url: str | None = None
+    blurhash: str | None = None
+    thumbnail: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -52,6 +55,7 @@ class ProductBase(BaseModel):
 class ProductCreate(ProductBase):
     """Schema for creating a product with optional initial stock."""
 
+    sku: str | None = None
     quantity: int = Field(default=0, ge=0)
 
 
@@ -81,6 +85,22 @@ class ProductRead(ProductBase):
     thumbnail: str | None = None
     created_at: datetime
     updated_at: datetime
+    category: CategoryRead | None = None
+
+
+class StorefrontProductRead(BaseModel):
+    """Public product fields used by tenant storefronts."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    description: str | None
+    selling_price: Decimal
+    category_id: uuid.UUID
+    image_url: str | None
+    blurhash: str | None
+    thumbnail: str | None
     category: CategoryRead | None = None
 
 

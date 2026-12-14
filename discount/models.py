@@ -3,9 +3,11 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
 
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
-from common.models import BaseDBModel
+from common.models import TenantScoped
+from common.tenancy import TenantScopedLink
 from inventory.models import Category, Product
 from sales.models import SaleChannel
 
@@ -25,7 +27,7 @@ class DiscountScope(str, Enum):
     CATEGORY = "category"
 
 
-class DiscountProductLink(SQLModel, table=True):
+class DiscountProductLink(TenantScopedLink, SQLModel, table=True):
     """Association table targeting specific products for a discount."""
 
     __tablename__ = "discount_product_links"
@@ -37,7 +39,7 @@ class DiscountProductLink(SQLModel, table=True):
         return f"<DiscountProductLink(discount_id={self.discount_id}, product_id={self.product_id})>"
 
 
-class DiscountCategoryLink(SQLModel, table=True):
+class DiscountCategoryLink(TenantScopedLink, SQLModel, table=True):
     """Association table targeting specific categories for a discount."""
 
     __tablename__ = "discount_category_links"
@@ -50,13 +52,16 @@ class DiscountCategoryLink(SQLModel, table=True):
         return f"<DiscountCategoryLink(discount_id={self.discount_id}, category_id={self.category_id})>"
 
 
-class Discount(BaseDBModel, table=True):
+class Discount(TenantScoped, table=True):
     """Promotional rule or coupon code for POS and e-commerce."""
 
     __tablename__ = "discounts"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "code", name="uq_discounts_tenant_code"),
+    )
 
     name: str = Field(index=True)
-    code: str | None = Field(default=None, index=True, unique=True)
+    code: str | None = Field(default=None, index=True)
     description: str | None = None
     discount_type: DiscountType
     value: Decimal = Field(max_digits=10, decimal_places=2)
@@ -81,7 +86,7 @@ class Discount(BaseDBModel, table=True):
         return f"<Discount(id={self.id}, name={self.name}, code={self.code}, discount_type={self.discount_type}, value={self.value}, scope={self.scope})>"
 
 
-class DiscountUsage(BaseDBModel, table=True):
+class DiscountUsage(TenantScoped, table=True):
     """Audit record of a discount applied to a sale."""
 
     __tablename__ = "discount_usages"

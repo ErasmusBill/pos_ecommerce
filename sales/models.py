@@ -4,9 +4,11 @@ from decimal import Decimal
 from enum import Enum
 from typing import Optional
 
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
-from common.models import BaseDBModel
+from common.models import TenantScoped
+from common.tenancy import TenantScopedLink
 
 
 class SaleChannel(str, Enum):
@@ -46,7 +48,7 @@ class DeliveryStatus(str, Enum):
     RETURNED = "returned"
 
 
-class SaleTagLink(SQLModel, table=True):
+class SaleTagLink(TenantScopedLink, SQLModel, table=True):
     """Association table linking sales and tags (many-to-many)."""
 
     __tablename__ = "sale_tag_links"
@@ -58,12 +60,15 @@ class SaleTagLink(SQLModel, table=True):
         return f"<SaleTagLink(sale_id={self.sale_id}, tag_id={self.tag_id})>"
 
 
-class SaleTag(BaseDBModel, table=True):
+class SaleTag(TenantScoped, table=True):
     """Optional label for categorizing sales (e.g. 'vip', 'wholesale', 'promo')."""
 
     __tablename__ = "sale_tags"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "name", name="uq_sale_tags_tenant_name"),
+    )
 
-    name: str = Field(index=True, unique=True)
+    name: str = Field(index=True)
     description: str | None = None
 
     sales: list["Sale"] = Relationship(
@@ -75,12 +80,19 @@ class SaleTag(BaseDBModel, table=True):
         return f"<SaleTag(id={self.id}, name={self.name})>"
 
 
-class Sale(BaseDBModel, table=True):
+class Sale(TenantScoped, table=True):
     """Unified order / receipt header for both POS and e-commerce."""
 
     __tablename__ = "sales"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "receipt_number",
+            name="uq_sales_tenant_receipt_number",
+        ),
+    )
 
-    receipt_number: str = Field(index=True, unique=True)
+    receipt_number: str = Field(index=True)
     channel: SaleChannel
     status: SaleStatus = Field(default=SaleStatus.COMPLETED)
     customer_id: uuid.UUID | None = Field(default=None, foreign_key="users.id")
@@ -118,7 +130,7 @@ class ShiftStatus(str, Enum):
     CLOSED = "closed"
 
 
-class POSShift(BaseDBModel, table=True):
+class POSShift(TenantScoped, table=True):
     """Cashier register shift tracking opening float, closing cash count, and variance."""
 
     __tablename__ = "pos_shifts"
@@ -137,13 +149,20 @@ class POSShift(BaseDBModel, table=True):
     def __repr__(self) -> str:
         return f"<POSShift(id={self.id}, cashier_id={self.cashier_id}, status={self.status}, opened_at={self.opened_at}, closed_at={self.closed_at})>"
 
-class DeliveryTracking(BaseDBModel, table=True):
+class DeliveryTracking(TenantScoped, table=True):
     """Delivery address and shipment tracking linked 1:1 to a Sale."""
 
     __tablename__ = "delivery_trackings"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "tracking_number",
+            name="uq_delivery_tenant_tracking_number",
+        ),
+    )
 
     sale_id: uuid.UUID = Field(foreign_key="sales.id", unique=True)
-    tracking_number: str | None = Field(default=None, index=True, unique=True)
+    tracking_number: str | None = Field(default=None, index=True)
     carrier: str | None = None
     status: DeliveryStatus = Field(default=DeliveryStatus.PENDING)
     recipient_name: str
@@ -162,7 +181,7 @@ class DeliveryTracking(BaseDBModel, table=True):
     def __repr__(self) -> str:
         return f"<DeliveryTracking(id={self.id}, sale_id={self.sale_id}, tracking_number={self.tracking_number}, status={self.status})>"
 
-class SaleItem(BaseDBModel, table=True):
+class SaleItem(TenantScoped, table=True):
     """Line item belonging to a Sale, snapshotting product details at checkout."""
 
     __tablename__ = "sale_items"

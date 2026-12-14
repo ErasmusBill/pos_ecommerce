@@ -3,9 +3,10 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from enum import Enum
 
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, Relationship
 
-from common.models import BaseDBModel
+from common.models import TenantScoped
 
 
 class TransactionType(str, Enum):
@@ -18,26 +19,36 @@ class TransactionType(str, Enum):
     RETURN = "return"
 
 
-class Category(BaseDBModel, table=True):
+class Category(TenantScoped, table=True):
     """Product category for catalog and POS grouping."""
 
     __tablename__ = "categories"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "name", name="uq_categories_tenant_name"),
+    )
 
-    name: str = Field(index=True, unique=True)
+    name: str = Field(index=True)
     description: str | None = None
+    image_url: str | None = None
+    blurhash: str | None = None
+    thumbnail: str | None = None
 
     products: list["Product"] = Relationship(back_populates="category")
 
     def __repr__(self) -> str:
         return f"<Category(id={self.id}, name={self.name})>"
 
-class Product(BaseDBModel, table=True):
+class Product(TenantScoped, table=True):
     """Unified product catalog item shared by e-commerce and POS."""
 
     __tablename__ = "products"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "sku", name="uq_products_tenant_sku"),
+        UniqueConstraint("tenant_id", "barcode", name="uq_products_tenant_barcode"),
+    )
 
-    sku: str = Field(index=True, unique=True)
-    barcode: str | None = Field(default=None, index=True, unique=True)
+    sku: str = Field(index=True)
+    barcode: str | None = Field(default=None, index=True)
     name: str = Field(index=True)
     description: str | None = None
     quantity: int = Field(default=0)
@@ -65,7 +76,7 @@ class Product(BaseDBModel, table=True):
         return f"<Product(id={self.id}, sku={self.sku}, name={self.name}, quantity={self.quantity})>"
 
 
-class InventoryTransaction(BaseDBModel, table=True):
+class InventoryTransaction(TenantScoped, table=True):
     """Immutable ledger of stock movements (sales, restocks, adjustments)."""
 
     __tablename__ = "inventory_transactions"
@@ -81,7 +92,7 @@ class InventoryTransaction(BaseDBModel, table=True):
         return f"<InventoryTransaction(id={self.id}, product_id={self.product_id}, quantity={self.quantity}, transaction_type={self.transaction_type})>"
 
 
-class AuditStock(BaseDBModel, table=True):
+class AuditStock(TenantScoped, table=True):
     """Physical stocktake / audit record for a product."""
 
     __tablename__ = "audit_stock"

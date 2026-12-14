@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, UploadFile, status
+from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
@@ -20,6 +21,7 @@ from common.utils import (
     verify_password,
 )
 from users.models import Permission, Profile, Role, User
+from tenancy.models import Tenant, TenantMembership
 from users.schema import (
     AccountActivationConfirm,
     ChangePasswordRequest,
@@ -36,6 +38,7 @@ from users.schema import (
     TokenResponse,
     UserCreate,
     UserRead,
+    UserStatusUpdate,
     UserUpdate,
 )
 from users.selectors import (
@@ -87,6 +90,8 @@ async def create_user(session: AsyncSession, data: UserCreate, cache: CacheBacke
         last_name=data.last_name,
         email=data.email,
         hashed_password=hash_password(data.password),
+        is_active=data.is_active is True,
+        is_email_verified=data.is_active is True,
     )
     # Create the 1:1 profile alongside the user in the same transaction.
     profile = Profile(user=user)
@@ -100,7 +105,7 @@ async def create_user(session: AsyncSession, data: UserCreate, cache: CacheBacke
         raise
 
     await _invalidate_user_cache(cache)
-    if cache is not None:
+    if cache is not None and not user.is_active:
         raw_token, token_hash = generate_reset_token()
         await cache.set(
             activation_cache_key(token_hash),
@@ -143,6 +148,45 @@ async def update_user(session: AsyncSession, user_id: uuid.UUID, data: UserUpdat
     updated = await _get_user_with_relations(session, user_id)
     return CustomResponse(
         message="User updated successfully",
+        data=UserRead.model_validate(updated),
+        status_code=status.HTTP_200_OK,
+    )
+
+
+async def update_user_status(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    data: UserStatusUpdate,
+    cache: CacheBackend | None = None,
+) -> CustomResponse:
+    user = await _get_user_with_relations(session, user_id)
+    if user.is_superuser and not data.is_active:
+        active_superusers = await session.scalar(
+            select(func.count(User.id)).where(
+                User.is_superuser.is_(True),
+                User.is_active.is_(True),
+            )
+        )
+        if active_superusers is not None and active_superusers <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The last active superuser cannot be deactivated",
+            )
+
+    user.is_active = data.is_active
+    if data.is_active:
+        user.is_email_verified = True
+    user.updated_at = datetime.now(timezone.utc)
+    try:
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
+
+    await _invalidate_user_cache(cache, user_id)
+    updated = await _get_user_with_relations(session, user_id)
+    return CustomResponse(
+        message="User activated successfully" if data.is_active else "User deactivated successfully",
         data=UserRead.model_validate(updated),
         status_code=status.HTTP_200_OK,
     )
@@ -468,8 +512,57 @@ async def login_user(session: AsyncSession, data: LoginRequest, cache: CacheBack
             detail="Account is disabled",
         )
 
-    access_token, _ = create_access_token(str(user.id))
-    refresh_token, refresh_jti, refresh_ttl = create_refresh_token(str(user.id))
+    memberships = (
+        await session.execute(
+            select(TenantMembership, Tenant)
+            .join(Tenant, Tenant.id == TenantMembership.tenant_id)
+            .where(
+                TenantMembership.user_id == user.id,
+                TenantMembership.is_active.is_(True),
+                Tenant.is_active.is_(True),
+            )
+        )
+    ).all()
+    tenant_id = data.tenant_id
+    if tenant_id is not None:
+        tenant = await session.get(Tenant, tenant_id)
+        if tenant is None or not tenant.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Tenant not found or inactive",
+            )
+        if not user.is_superuser and not any(
+            membership.tenant_id == tenant_id for membership, _ in memberships
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You are not an active member of this tenant",
+            )
+    elif len(memberships) == 1:
+        tenant_id = memberships[0][0].tenant_id
+    elif len(memberships) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "message": "Select a tenant by including tenant_id in the login request",
+                "tenants": [
+                    {
+                        "id": str(tenant.id),
+                        "name": tenant.name,
+                        "slug": tenant.slug,
+                    }
+                    for _, tenant in memberships
+                ],
+            },
+        )
+
+    if tenant_id is not None:
+        session.info["tenant_id"] = tenant_id
+    tenant_claims = {"tenant_id": str(tenant_id)} if tenant_id is not None else None
+    access_token, _ = create_access_token(str(user.id), tenant_claims)
+    refresh_token, refresh_jti, refresh_ttl = create_refresh_token(
+        str(user.id), tenant_claims
+    )
     await cache.set(refresh_token_cache_key(refresh_jti), str(user.id), ex=refresh_ttl)
 
     return CustomResponse(
@@ -477,6 +570,7 @@ async def login_user(session: AsyncSession, data: LoginRequest, cache: CacheBack
         data=TokenResponse(
             access_token=access_token,
             refresh_token=refresh_token,
+            tenant_id=tenant_id,
             user=UserRead.model_validate(user),
         ),
         status_code=status.HTTP_200_OK,
@@ -510,10 +604,38 @@ async def refresh_access_token(session: AsyncSession, data: RefreshTokenRequest,
             status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled"
         )
 
+    tenant_claim = payload.get("tenant_id")
+    tenant_id: uuid.UUID | None = None
+    if tenant_claim is not None:
+        try:
+            tenant_id = uuid.UUID(str(tenant_claim))
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid tenant claim",
+            ) from exc
+        membership = await session.scalar(
+            select(TenantMembership).where(
+                TenantMembership.user_id == user.id,
+                TenantMembership.tenant_id == tenant_id,
+                TenantMembership.is_active.is_(True),
+            )
+        )
+        tenant = await session.get(Tenant, tenant_id)
+        if (membership is None and not user.is_superuser) or tenant is None or not tenant.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Tenant access is no longer available",
+            )
+        session.info["tenant_id"] = tenant_id
+
     # Rotate: revoke old refresh token and issue a fresh pair.
     await cache.delete(key)
-    access_token, _ = create_access_token(str(user.id))
-    new_refresh_token, new_jti, refresh_ttl = create_refresh_token(str(user.id))
+    tenant_claims = {"tenant_id": str(tenant_id)} if tenant_id is not None else None
+    access_token, _ = create_access_token(str(user.id), tenant_claims)
+    new_refresh_token, new_jti, refresh_ttl = create_refresh_token(
+        str(user.id), tenant_claims
+    )
     await cache.set(refresh_token_cache_key(new_jti), str(user.id), ex=refresh_ttl)
 
     return CustomResponse(
@@ -521,6 +643,7 @@ async def refresh_access_token(session: AsyncSession, data: RefreshTokenRequest,
         data=TokenResponse(
             access_token=access_token,
             refresh_token=new_refresh_token,
+            tenant_id=tenant_id,
             user=UserRead.model_validate(user),
         ),
         status_code=status.HTTP_200_OK,

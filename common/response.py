@@ -1,8 +1,25 @@
-from typing import Any
+from typing import Any, Generic, TypeVar
 
 from fastapi import status
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+T = TypeVar("T")
+
+
+class DataResponse(BaseModel, Generic[T]):
+    message: str
+    data: T
+
+
+class OptionalDataResponse(BaseModel, Generic[T]):
+    message: str
+    data: T | None = None
+
+
+class MessageResponse(BaseModel):
+    message: str
 
 
 class CustomResponse(JSONResponse):

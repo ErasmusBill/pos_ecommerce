@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -206,3 +206,32 @@ class ZReportRead(BaseModel):
     expected_cash: Decimal
     closing_cash_counted: Decimal | None
     variance: Decimal | None
+
+
+class SalesMetricSummary(BaseModel):
+    """Revenue and gross-profit metrics for a group of completed sales."""
+
+    order_count: int
+    gross_revenue: Decimal
+    total_discounts: Decimal
+    net_revenue: Decimal
+    tax_collected: Decimal
+    cost_of_goods_sold: Decimal
+    gross_profit: Decimal
+    gross_margin_percent: Decimal
+    average_order_value: Decimal
+
+
+class SalesDashboardDay(SalesMetricSummary):
+    """Completed-sale metrics for one calendar day."""
+
+    date: date
+
+
+class SalesDashboardRead(SalesMetricSummary):
+    """Dashboard metrics across channels for an inclusive date range."""
+
+    start_date: date
+    end_date: date
+    by_channel: dict[SaleChannel, SalesMetricSummary]
+    daily: list[SalesDashboardDay]

@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Header, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cart.schema import CartCheckoutRequest, CartItemAdd, CartItemUpdate
@@ -15,17 +15,24 @@ from cart.services import (
     update_cart_item,
 )
 from common.cache import CacheDep
+from common.response import CustomResponse, DataResponse, MessageResponse
 from common.rate_limit import rate_limit
-from common.response import CustomResponse
 from dbconfig.db import get_session
 from sales.models import SaleChannel
+from sales.schema import SaleRead
+from tenancy.dependencies import require_tenant_context
+from cart.schema import CartRead
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
-router = APIRouter(prefix="/cart", tags=["cart"])
+router = APIRouter(
+    prefix="/cart",
+    tags=["cart"],
+    dependencies=[Depends(require_tenant_context)],
+)
 
 
-@router.get("")
+@router.get("", response_model=DataResponse[CartRead])
 async def get_cart_route(
     session: SessionDep,
     cache: CacheDep,
@@ -35,7 +42,7 @@ async def get_cart_route(
     return await get_active_cart(session, user_id=user_id, session_id=x_session_id, cache=cache)
 
 
-@router.post("/items")
+@router.post("/items", response_model=DataResponse[CartRead])
 async def add_cart_item_route(
     data: CartItemAdd,
     session: SessionDep,
@@ -49,7 +56,7 @@ async def add_cart_item_route(
     )
 
 
-@router.patch("/items/{product_id}")
+@router.patch("/items/{product_id}", response_model=DataResponse[CartRead])
 async def update_cart_item_route(
     product_id: uuid.UUID,
     data: CartItemUpdate,
@@ -63,7 +70,7 @@ async def update_cart_item_route(
     )
 
 
-@router.delete("/items/{product_id}")
+@router.delete("/items/{product_id}", response_model=DataResponse[CartRead])
 async def remove_cart_item_route(
     product_id: uuid.UUID,
     session: SessionDep,
@@ -76,7 +83,7 @@ async def remove_cart_item_route(
     )
 
 
-@router.delete("")
+@router.delete("", response_model=MessageResponse)
 async def clear_cart_route(
     session: SessionDep,
     cache: CacheDep,
@@ -86,7 +93,7 @@ async def clear_cart_route(
     return await clear_cart(session, user_id=user_id, session_id=x_session_id, cache=cache)
 
 
-@router.post("/merge")
+@router.post("/merge", response_model=DataResponse[CartRead])
 async def merge_guest_cart_route(
     session: SessionDep,
     cache: CacheDep,
@@ -96,7 +103,12 @@ async def merge_guest_cart_route(
     return await merge_guest_cart(session, user_id=user_id, session_id=x_session_id, cache=cache)
 
 
-@router.post("/checkout", dependencies=[Depends(rate_limit())])
+@router.post(
+    "/checkout",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit())],
+    response_model=DataResponse[SaleRead],
+)
 async def checkout_cart_route(
     data: CartCheckoutRequest,
     session: SessionDep,

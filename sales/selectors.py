@@ -1,10 +1,10 @@
 import uuid
-
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlalchemy import Select
+from sqlalchemy import Select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
@@ -18,15 +18,100 @@ from sales.models import (
     PaymentMethod,
     Sale,
     SaleChannel,
+    SaleItem,
     SaleStatus,
     SaleTag,
 )
-from sales.schema import DeliveryRead, SaleRead, SaleTagRead, ZReportRead
+from sales.schema import (
+    DeliveryRead,
+    SaleRead,
+    SalesDashboardDay,
+    SalesDashboardRead,
+    SalesMetricSummary,
+    SaleTagRead,
+    ZReportRead,
+)
 
 SALE_CACHE_TTL_SECONDS = 300
 SALES_LIST_CACHE_TTL_SECONDS = 60
 SALES_LIST_VERSION_KEY = "sales:list:version"
 SALE_TAGS_LIST_VERSION_KEY = "sales:tags:list:version"
+
+
+@dataclass(slots=True)
+class _SalesMetrics:
+    order_count: int = 0
+    gross_revenue: Decimal = Decimal("0.00")
+    total_discounts: Decimal = Decimal("0.00")
+    net_revenue: Decimal = Decimal("0.00")
+    tax_collected: Decimal = Decimal("0.00")
+    cost_of_goods_sold: Decimal = Decimal("0.00")
+
+    def add_sales(
+        self,
+        order_count: int,
+        sale_discounts: Decimal,
+        tax_collected: Decimal,
+        net_revenue: Decimal,
+    ) -> None:
+        self.order_count += order_count
+        self.total_discounts += sale_discounts
+        self.tax_collected += tax_collected
+        self.net_revenue += net_revenue
+
+    def add_items(
+        self,
+        gross_revenue: Decimal,
+        item_discounts: Decimal,
+        cost_of_goods_sold: Decimal,
+    ) -> None:
+        self.gross_revenue += gross_revenue
+        self.total_discounts += item_discounts
+        self.cost_of_goods_sold += cost_of_goods_sold
+
+    def merge(self, other: "_SalesMetrics") -> None:
+        self.order_count += other.order_count
+        self.gross_revenue += other.gross_revenue
+        self.total_discounts += other.total_discounts
+        self.net_revenue += other.net_revenue
+        self.tax_collected += other.tax_collected
+        self.cost_of_goods_sold += other.cost_of_goods_sold
+
+    def to_summary(self) -> SalesMetricSummary:
+        gross_profit = self.net_revenue - self.cost_of_goods_sold
+        average_order_value = (
+            self.net_revenue / self.order_count
+            if self.order_count
+            else Decimal("0.00")
+        )
+        gross_margin_percent = (
+            gross_profit * Decimal("100.00") / self.net_revenue
+            if self.net_revenue
+            else Decimal("0.00")
+        )
+        return SalesMetricSummary(
+            order_count=self.order_count,
+            gross_revenue=self.gross_revenue,
+            total_discounts=self.total_discounts,
+            net_revenue=self.net_revenue,
+            tax_collected=self.tax_collected,
+            cost_of_goods_sold=self.cost_of_goods_sold,
+            gross_profit=gross_profit,
+            gross_margin_percent=gross_margin_percent.quantize(Decimal("0.01")),
+            average_order_value=average_order_value.quantize(Decimal("0.01")),
+        )
+
+
+def _dashboard_date(value: date | datetime | str) -> date:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(value)
+
+
+def _decimal_or_zero(value: Decimal | None) -> Decimal:
+    return value if value is not None else Decimal("0.00")
 
 
 def sale_cache_key(sale_id: uuid.UUID) -> str:
@@ -175,6 +260,116 @@ async def list_sales(session: AsyncSession, params: PaginationParams, cache: Cac
     return CustomResponse(
         message="Sales retrieved successfully",
         data=response_data,
+        status_code=status.HTTP_200_OK,
+    )
+
+
+async def get_sales_dashboard(
+    session: AsyncSession,
+    start_date: date | None = None,
+    end_date: date | None = None,
+) -> CustomResponse:
+    """Summarize completed POS and e-commerce sales, defaulting to the last 30 days."""
+    resolved_end = end_date or datetime.now(timezone.utc).date()
+    resolved_start = start_date or (resolved_end - timedelta(days=29))
+    if resolved_start > resolved_end:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="start_date must be on or before end_date",
+        )
+
+    start_at = datetime.combine(
+        resolved_start, datetime.min.time(), tzinfo=timezone.utc
+    )
+    end_at = datetime.combine(
+        resolved_end + timedelta(days=1),
+        datetime.min.time(),
+        tzinfo=timezone.utc,
+    )
+    date_expression = func.date(Sale.created_at)
+    sale_filters = (
+        Sale.status == SaleStatus.COMPLETED,
+        Sale.created_at >= start_at,
+        Sale.created_at < end_at,
+    )
+
+    sales_rows = (
+        await session.execute(
+            select(
+                date_expression.label("sale_date"),
+                Sale.channel,
+                func.count(Sale.id).label("order_count"),
+                func.sum(Sale.discount_amount).label("sale_discounts"),
+                func.sum(Sale.tax_amount).label("tax_collected"),
+                func.sum(Sale.total_amount - Sale.tax_amount).label("net_revenue"),
+            )
+            .where(*sale_filters)
+            .group_by(date_expression, Sale.channel)
+        )
+    ).all()
+    item_rows = (
+        await session.execute(
+            select(
+                date_expression.label("sale_date"),
+                Sale.channel,
+                func.sum(SaleItem.unit_price * SaleItem.quantity).label("gross_revenue"),
+                func.sum(SaleItem.discount_amount).label("item_discounts"),
+                func.sum(SaleItem.cost_price * SaleItem.quantity).label(
+                    "cost_of_goods_sold"
+                ),
+            )
+            .join(Sale, Sale.id == SaleItem.sale_id)
+            .where(*sale_filters)
+            .group_by(date_expression, Sale.channel)
+        )
+    ).all()
+
+    metrics_by_day_and_channel: dict[tuple[date, SaleChannel], _SalesMetrics] = {}
+    for row in sales_rows:
+        key = (_dashboard_date(row.sale_date), row.channel)
+        metrics = metrics_by_day_and_channel.setdefault(key, _SalesMetrics())
+        metrics.add_sales(
+            order_count=row.order_count,
+            sale_discounts=_decimal_or_zero(row.sale_discounts),
+            tax_collected=_decimal_or_zero(row.tax_collected),
+            net_revenue=_decimal_or_zero(row.net_revenue),
+        )
+    for row in item_rows:
+        key = (_dashboard_date(row.sale_date), row.channel)
+        metrics = metrics_by_day_and_channel.setdefault(key, _SalesMetrics())
+        metrics.add_items(
+            gross_revenue=_decimal_or_zero(row.gross_revenue),
+            item_discounts=_decimal_or_zero(row.item_discounts),
+            cost_of_goods_sold=_decimal_or_zero(row.cost_of_goods_sold),
+        )
+
+    totals = _SalesMetrics()
+    channel_totals = {channel: _SalesMetrics() for channel in SaleChannel}
+    daily_totals: dict[date, _SalesMetrics] = {}
+    for (sale_date, channel), metrics in metrics_by_day_and_channel.items():
+        totals.merge(metrics)
+        channel_totals[channel].merge(metrics)
+        daily_totals.setdefault(sale_date, _SalesMetrics()).merge(metrics)
+
+    report = SalesDashboardRead(
+        start_date=resolved_start,
+        end_date=resolved_end,
+        **totals.to_summary().model_dump(),
+        by_channel={
+            channel: metrics.to_summary()
+            for channel, metrics in channel_totals.items()
+        },
+        daily=[
+            SalesDashboardDay(
+                date=sale_date,
+                **metrics.to_summary().model_dump(),
+            )
+            for sale_date, metrics in sorted(daily_totals.items())
+        ],
+    )
+    return CustomResponse(
+        message="Sales dashboard retrieved successfully",
+        data=report,
         status_code=status.HTTP_200_OK,
     )
 
