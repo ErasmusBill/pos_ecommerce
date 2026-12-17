@@ -184,7 +184,28 @@ async def clear_cart(session: AsyncSession, user_id: uuid.UUID | None = None, se
 
 async def merge_guest_cart(session: AsyncSession, user_id: uuid.UUID, session_id: str, cache: CacheBackend | None = None) -> CustomResponse:
     """Merge a guest session cart into a logged-in user's active cart."""
-    guest_cart = await _get_active_cart_or_404(session, session_id=session_id)
+    try:
+        guest_cart = await _get_active_cart_or_404(session, session_id=session_id)
+    except HTTPException as exc:
+        if exc.status_code != status.HTTP_404_NOT_FOUND:
+            raise
+
+        # Login can trigger a merge even when the visitor never had a guest cart.
+        # Create (or reuse) the user's empty cart so the follow-up GET succeeds.
+        await _get_or_create_active_cart(session, user_id=user_id)
+        try:
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
+        await invalidate_cart_cache(cache, user_id=user_id, session_id=session_id)
+        reloaded = await _get_active_cart_or_404(session, user_id=user_id)
+        return CustomResponse(
+            message="Guest cart merged successfully",
+            data=build_cart_read(reloaded),
+            status_code=status.HTTP_200_OK,
+        )
+
     user_cart = await _get_or_create_active_cart(session, user_id=user_id, channel=guest_cart.channel)
 
     existing_by_pid = {item.product_id: item for item in user_cart.items}

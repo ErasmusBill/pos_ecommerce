@@ -113,9 +113,23 @@ async def get_active_cart(session: AsyncSession, user_id: uuid.UUID | None = Non
 
     cart = (await session.execute(stmt)).scalar_one_or_none()
     if cart is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Active cart not found"
+        # A customer with no previous cart should still receive an empty cart.
+        cart = Cart(
+            user_id=user_id,
+            session_id=None if user_id is not None else session_id.strip(),
+            status=CartStatus.ACTIVE,
         )
+        session.add(cart)
+        try:
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
+        await session.refresh(cart)
+
+    cart = (await session.execute(
+        _cart_base_query().where(Cart.id == cart.id)
+    )).scalar_one()
 
     cart_read = build_cart_read(cart)
     if cache is not None:
