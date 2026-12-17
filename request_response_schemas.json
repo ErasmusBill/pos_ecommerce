@@ -2751,7 +2751,7 @@
             "password"
           ],
           "title": "UserCreate",
-          "description": "Schema for registering a user; activation is reserved for superusers."
+          "description": "Schema for registering a user; activation is reserved for superadmins."
         }
       }
     },
@@ -5958,13 +5958,64 @@
                 "slug": {
                   "type": "string",
                   "title": "Slug"
+                },
+                "storefront_logo_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Logo Url"
+                },
+                "theme_primary_color": {
+                  "type": "string",
+                  "title": "Theme Primary Color"
+                },
+                "theme_secondary_color": {
+                  "type": "string",
+                  "title": "Theme Secondary Color"
+                },
+                "theme_accent_color": {
+                  "type": "string",
+                  "title": "Theme Accent Color"
+                },
+                "theme_background_color": {
+                  "type": "string",
+                  "title": "Theme Background Color"
+                },
+                "theme_text_color": {
+                  "type": "string",
+                  "title": "Theme Text Color"
+                },
+                "theme_font_family": {
+                  "type": "string",
+                  "title": "Theme Font Family"
+                },
+                "storefront_currency": {
+                  "type": "string",
+                  "title": "Storefront Currency"
+                },
+                "storefront_locale": {
+                  "type": "string",
+                  "title": "Storefront Locale"
                 }
               },
               "type": "object",
               "required": [
                 "id",
                 "name",
-                "slug"
+                "slug",
+                "theme_primary_color",
+                "theme_secondary_color",
+                "theme_accent_color",
+                "theme_background_color",
+                "theme_text_color",
+                "theme_font_family",
+                "storefront_currency",
+                "storefront_locale"
               ],
               "title": "TenantStorefrontRead"
             }
@@ -6069,6 +6120,49 @@
                     "type": "boolean",
                     "title": "Is Active"
                   },
+                  "storefront_logo_url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Logo Url"
+                  },
+                  "theme_primary_color": {
+                    "type": "string",
+                    "title": "Theme Primary Color"
+                  },
+                  "theme_secondary_color": {
+                    "type": "string",
+                    "title": "Theme Secondary Color"
+                  },
+                  "theme_accent_color": {
+                    "type": "string",
+                    "title": "Theme Accent Color"
+                  },
+                  "theme_background_color": {
+                    "type": "string",
+                    "title": "Theme Background Color"
+                  },
+                  "theme_text_color": {
+                    "type": "string",
+                    "title": "Theme Text Color"
+                  },
+                  "theme_font_family": {
+                    "type": "string",
+                    "title": "Theme Font Family"
+                  },
+                  "storefront_currency": {
+                    "type": "string",
+                    "title": "Storefront Currency"
+                  },
+                  "storefront_locale": {
+                    "type": "string",
+                    "title": "Storefront Locale"
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -6086,6 +6180,14 @@
                   "name",
                   "slug",
                   "is_active",
+                  "theme_primary_color",
+                  "theme_secondary_color",
+                  "theme_accent_color",
+                  "theme_background_color",
+                  "theme_text_color",
+                  "theme_font_family",
+                  "storefront_currency",
+                  "storefront_locale",
                   "created_at",
                   "updated_at"
                 ],
@@ -6159,6 +6261,49 @@
                   "type": "boolean",
                   "title": "Is Active"
                 },
+                "storefront_logo_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Logo Url"
+                },
+                "theme_primary_color": {
+                  "type": "string",
+                  "title": "Theme Primary Color"
+                },
+                "theme_secondary_color": {
+                  "type": "string",
+                  "title": "Theme Secondary Color"
+                },
+                "theme_accent_color": {
+                  "type": "string",
+                  "title": "Theme Accent Color"
+                },
+                "theme_background_color": {
+                  "type": "string",
+                  "title": "Theme Background Color"
+                },
+                "theme_text_color": {
+                  "type": "string",
+                  "title": "Theme Text Color"
+                },
+                "theme_font_family": {
+                  "type": "string",
+                  "title": "Theme Font Family"
+                },
+                "storefront_currency": {
+                  "type": "string",
+                  "title": "Storefront Currency"
+                },
+                "storefront_locale": {
+                  "type": "string",
+                  "title": "Storefront Locale"
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time",
@@ -6176,6 +6321,14 @@
                 "name",
                 "slug",
                 "is_active",
+                "theme_primary_color",
+                "theme_secondary_color",
+                "theme_accent_color",
+                "theme_background_color",
+                "theme_text_color",
+                "theme_font_family",
+                "storefront_currency",
+                "storefront_locale",
                 "created_at",
                 "updated_at"
               ],
@@ -6339,6 +6492,49 @@
                   "type": "boolean",
                   "title": "Is Active"
                 },
+                "storefront_logo_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Logo Url"
+                },
+                "theme_primary_color": {
+                  "type": "string",
+                  "title": "Theme Primary Color"
+                },
+                "theme_secondary_color": {
+                  "type": "string",
+                  "title": "Theme Secondary Color"
+                },
+                "theme_accent_color": {
+                  "type": "string",
+                  "title": "Theme Accent Color"
+                },
+                "theme_background_color": {
+                  "type": "string",
+                  "title": "Theme Background Color"
+                },
+                "theme_text_color": {
+                  "type": "string",
+                  "title": "Theme Text Color"
+                },
+                "theme_font_family": {
+                  "type": "string",
+                  "title": "Theme Font Family"
+                },
+                "storefront_currency": {
+                  "type": "string",
+                  "title": "Storefront Currency"
+                },
+                "storefront_locale": {
+                  "type": "string",
+                  "title": "Storefront Locale"
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time",
@@ -6356,6 +6552,336 @@
                 "name",
                 "slug",
                 "is_active",
+                "theme_primary_color",
+                "theme_secondary_color",
+                "theme_accent_color",
+                "theme_background_color",
+                "theme_text_color",
+                "theme_font_family",
+                "storefront_currency",
+                "storefront_locale",
+                "created_at",
+                "updated_at"
+              ],
+              "title": "TenantRead"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema_name": "HTTPValidationError",
+            "definition": {
+              "properties": {
+                "detail": {
+                  "items": {
+                    "schema_name": "ValidationError",
+                    "definition": {
+                      "properties": {
+                        "loc": {
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "integer"
+                              }
+                            ]
+                          },
+                          "type": "array",
+                          "title": "Location"
+                        },
+                        "msg": {
+                          "type": "string",
+                          "title": "Message"
+                        },
+                        "type": {
+                          "type": "string",
+                          "title": "Error Type"
+                        },
+                        "input": {
+                          "title": "Input"
+                        },
+                        "ctx": {
+                          "type": "object",
+                          "title": "Context"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "loc",
+                        "msg",
+                        "type"
+                      ],
+                      "title": "ValidationError"
+                    }
+                  },
+                  "type": "array",
+                  "title": "Detail"
+                }
+              },
+              "type": "object",
+              "title": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/tenants/{tenant_id}/storefront",
+    "operationId": "update_tenant_storefront_settings_route_tenants__tenant_id__storefront_patch",
+    "tags": [
+      "tenants"
+    ],
+    "parameters": [
+      {
+        "name": "tenant_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "title": "Tenant Id"
+        }
+      },
+      {
+        "name": "X-Tenant-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id.",
+          "title": "X-Tenant-Id"
+        },
+        "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
+      }
+    ],
+    "requestBody": {
+      "application/json": {
+        "schema_name": "TenantStorefrontSettingsUpdate",
+        "definition": {
+          "properties": {
+            "storefront_logo_url": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Logo Url"
+            },
+            "theme_primary_color": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Theme Primary Color"
+            },
+            "theme_secondary_color": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Theme Secondary Color"
+            },
+            "theme_accent_color": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Theme Accent Color"
+            },
+            "theme_background_color": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Theme Background Color"
+            },
+            "theme_text_color": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Theme Text Color"
+            },
+            "theme_font_family": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40,
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Theme Font Family"
+            },
+            "storefront_currency": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 3,
+                  "minLength": 3
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Currency"
+            },
+            "storefront_locale": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 16,
+                  "minLength": 2
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Locale"
+            }
+          },
+          "type": "object",
+          "title": "TenantStorefrontSettingsUpdate"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "TenantRead",
+            "definition": {
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "title": "Id"
+                },
+                "name": {
+                  "type": "string",
+                  "title": "Name"
+                },
+                "slug": {
+                  "type": "string",
+                  "title": "Slug"
+                },
+                "is_active": {
+                  "type": "boolean",
+                  "title": "Is Active"
+                },
+                "storefront_logo_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Logo Url"
+                },
+                "theme_primary_color": {
+                  "type": "string",
+                  "title": "Theme Primary Color"
+                },
+                "theme_secondary_color": {
+                  "type": "string",
+                  "title": "Theme Secondary Color"
+                },
+                "theme_accent_color": {
+                  "type": "string",
+                  "title": "Theme Accent Color"
+                },
+                "theme_background_color": {
+                  "type": "string",
+                  "title": "Theme Background Color"
+                },
+                "theme_text_color": {
+                  "type": "string",
+                  "title": "Theme Text Color"
+                },
+                "theme_font_family": {
+                  "type": "string",
+                  "title": "Theme Font Family"
+                },
+                "storefront_currency": {
+                  "type": "string",
+                  "title": "Storefront Currency"
+                },
+                "storefront_locale": {
+                  "type": "string",
+                  "title": "Storefront Locale"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "title": "Created At"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "title": "Updated At"
+                }
+              },
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "slug",
+                "is_active",
+                "theme_primary_color",
+                "theme_secondary_color",
+                "theme_accent_color",
+                "theme_background_color",
+                "theme_text_color",
+                "theme_font_family",
+                "storefront_currency",
+                "storefront_locale",
                 "created_at",
                 "updated_at"
               ],
