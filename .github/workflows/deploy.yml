@@ -62,12 +62,20 @@ jobs:
               cp .env.example .env
             fi
 
-            # Install/refresh Nginx site config and reload if Nginx is installed
+            # Install/refresh Nginx site config (without overwriting Certbot SSL blocks)
             if command -v nginx >/dev/null 2>&1; then
-              run_sudo cp nginx/vendora.sbpafrica.group.conf /etc/nginx/sites-available/vendora.sbpafrica.group.conf
-              run_sudo ln -sf /etc/nginx/sites-available/vendora.sbpafrica.group.conf /etc/nginx/sites-enabled/vendora.sbpafrica.group.conf
-              run_sudo nginx -t
-              run_sudo systemctl reload nginx
+              NGINX_CONF="/etc/nginx/sites-available/vendora.sbpafrica.group.conf"
+              if [ ! -f "$NGINX_CONF" ] || ! grep -q "managed by Certbot" "$NGINX_CONF"; then
+                run_sudo cp nginx/vendora.sbpafrica.group.conf "$NGINX_CONF"
+                run_sudo ln -sf "$NGINX_CONF" /etc/nginx/sites-enabled/vendora.sbpafrica.group.conf
+                run_sudo nginx -t
+                run_sudo systemctl reload nginx
+              fi
+
+              # Provision SSL automatically on first deploy if certbot is installed
+              if command -v certbot >/dev/null 2>&1 && [ ! -f /etc/letsencrypt/live/vendora.sbpafrica.group/fullchain.pem ]; then
+                run_sudo certbot --nginx -d vendora.sbpafrica.group --non-interactive --agree-tos --register-unsafely-without-email --redirect
+              fi
             fi
 
             # Rebuild and restart Docker services (API runs alembic upgrade head on boot)
