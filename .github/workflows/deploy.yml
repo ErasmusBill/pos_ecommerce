@@ -72,9 +72,10 @@ jobs:
                 run_sudo systemctl reload nginx
               fi
 
-              # Provision SSL automatically on first deploy if certbot is installed
+              # Provision SSL automatically once DNS resolves to this VPS (non-blocking if DNS is not ready)
               if command -v certbot >/dev/null 2>&1 && [ ! -f /etc/letsencrypt/live/vendora.sbpafrica.group/fullchain.pem ]; then
-                run_sudo certbot --nginx -d vendora.sbpafrica.group --non-interactive --agree-tos --register-unsafely-without-email --redirect
+                run_sudo certbot --nginx -d vendora.sbpafrica.group --non-interactive --agree-tos --register-unsafely-without-email --redirect \
+                  || echo "Certbot skipped: add an A record for vendora.sbpafrica.group pointing to this VPS, then re-run deploy."
               fi
             fi
 
