@@ -11,17 +11,27 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Verify required SSH secrets
+        env:
+          SSH_USER: ${{ secrets.VPS_USERNAME || secrets.SSH_USERNAME || secrets.USERNAME }}
+          SSH_PASS: ${{ secrets.VPS_PASSWORD || secrets.SSH_PASSWORD || secrets.PASSWORD }}
+        run: |
+          if [ -z "$SSH_USER" ] || [ -z "$SSH_PASS" ]; then
+            echo "::error::Missing SSH credentials. Add VPS_USERNAME and VPS_PASSWORD under GitHub Repo Settings -> Secrets and variables -> Actions -> Repository secrets."
+            exit 1
+          fi
+
       - name: Deploy via SSH (username & password)
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.VPS_HOST || 'jobportal.sbpafrica.group' }}
           port: ${{ secrets.VPS_PORT || 22 }}
-          username: ${{ secrets.VPS_USERNAME }}
-          password: ${{ secrets.VPS_PASSWORD }}
+          username: ${{ secrets.VPS_USERNAME || secrets.SSH_USERNAME || secrets.USERNAME }}
+          password: ${{ secrets.VPS_PASSWORD || secrets.SSH_PASSWORD || secrets.PASSWORD }}
           script: |
             set -euo pipefail
 
-            APP_DIR="${{ secrets.VPS_APP_DIR }}"
+            APP_DIR="${{ secrets.VPS_APP_DIR || '/var/www/maud' }}"
             REPO_URL="https://github.com/${{ github.repository }}.git"
 
             if [ ! -d "$APP_DIR/.git" ]; then
