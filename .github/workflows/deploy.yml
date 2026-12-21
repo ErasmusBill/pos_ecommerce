@@ -24,13 +24,26 @@ jobs:
 
       - name: Deploy via SSH (username & password)
         uses: appleboy/ssh-action@v1.2.0
+        env:
+          VPS_PASS: ${{ secrets.VPS_PASSWORD || secrets.SSH_PASSWORD || secrets.PASSWORD }}
         with:
           host: ${{ secrets.VPS_HOST || 'jobportal.sbpafrica.group' }}
           port: ${{ secrets.VPS_PORT || 22 }}
           username: ${{ secrets.VPS_USERNAME || secrets.SSH_USERNAME || secrets.USERNAME }}
           password: ${{ secrets.VPS_PASSWORD || secrets.SSH_PASSWORD || secrets.PASSWORD }}
+          envs: VPS_PASS
           script: |
             set -euo pipefail
+
+            run_sudo() {
+              if [ "$(id -u)" -eq 0 ]; then
+                "$@"
+              elif sudo -n true 2>/dev/null; then
+                sudo "$@"
+              else
+                printf '%s\n' "$VPS_PASS" | sudo -S -p '' "$@"
+              fi
+            }
 
             APP_DIR="${{ secrets.VPS_APP_DIR || '/var/www/maud' }}"
             REPO_URL="https://github.com/${{ github.repository }}.git"
@@ -51,16 +64,17 @@ jobs:
 
             # Install/refresh Nginx site config and reload if Nginx is installed
             if command -v nginx >/dev/null 2>&1; then
-              SUDO=""
-              if [ "$(id -u)" -ne 0 ]; then
-                SUDO="sudo"
-              fi
-              $SUDO cp nginx/vendora.sbpafrica.group.conf /etc/nginx/sites-available/vendora.sbpafrica.group.conf
-              $SUDO ln -sf /etc/nginx/sites-available/vendora.sbpafrica.group.conf /etc/nginx/sites-enabled/vendora.sbpafrica.group.conf
-              $SUDO nginx -t
-              $SUDO systemctl reload nginx
+              run_sudo cp nginx/vendora.sbpafrica.group.conf /etc/nginx/sites-available/vendora.sbpafrica.group.conf
+              run_sudo ln -sf /etc/nginx/sites-available/vendora.sbpafrica.group.conf /etc/nginx/sites-enabled/vendora.sbpafrica.group.conf
+              run_sudo nginx -t
+              run_sudo systemctl reload nginx
             fi
 
             # Rebuild and restart Docker services (API runs alembic upgrade head on boot)
-            docker compose up -d --build --remove-orphans
-            docker image prune -f
+            if docker info >/dev/null 2>&1; then
+              docker compose up -d --build --remove-orphans
+              docker image prune -f
+            else
+              run_sudo docker compose up -d --build --remove-orphans
+              run_sudo docker image prune -f
+            fi
