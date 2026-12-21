@@ -1,0 +1,55 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via SSH (username & password)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          username: ${{ secrets.VPS_USERNAME }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          script: |
+            set -euo pipefail
+
+            APP_DIR="${{ secrets.VPS_APP_DIR }}"
+            REPO_URL="https://github.com/${{ github.repository }}.git"
+
+            if [ ! -d "$APP_DIR/.git" ]; then
+              mkdir -p "$APP_DIR"
+              git clone "$REPO_URL" "$APP_DIR"
+            fi
+
+            cd "$APP_DIR"
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+
+            if [ ! -f .env ] && [ -f .env.example ]; then
+              cp .env.example .env
+            fi
+
+            # Install/refresh Nginx site config and reload if Nginx is installed
+            if command -v nginx >/dev/null 2>&1; then
+              SUDO=""
+              if [ "$(id -u)" -ne 0 ]; then
+                SUDO="sudo"
+              fi
+              $SUDO cp nginx/vendora.sbpafrica.group.conf /etc/nginx/sites-available/vendora.sbpafrica.group.conf
+              $SUDO ln -sf /etc/nginx/sites-available/vendora.sbpafrica.group.conf /etc/nginx/sites-enabled/vendora.sbpafrica.group.conf
+              $SUDO nginx -t
+              $SUDO systemctl reload nginx
+            fi
+
+            # Rebuild and restart Docker services (API runs alembic upgrade head on boot)
+            docker compose up -d --build --remove-orphans
+            docker image prune -f
