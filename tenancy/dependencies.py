@@ -10,6 +10,7 @@ from common.cache import CacheDep
 from common.utils import decode_jwt_token
 from dbconfig.db import get_session
 from tenancy.models import Tenant, TenantMembership
+from users.authorization import is_superadmin
 from users.dependencies import get_current_user, optional_bearer_scheme
 
 
@@ -177,24 +178,24 @@ async def require_tenant_context(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Invalid tenant claim",
                 ) from exc
-            if header_tenant_id is not None and header_tenant_id != tenant_id:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="X-Tenant-ID does not match the selected tenant in the access token",
-                )
-            request.state.tenant_id = tenant_id
-            session.info["tenant_id"] = tenant_id
-
         current_user = await get_current_user(credentials, session, cache)
         if tenant_id is None:
-            if header_tenant_id is None or not current_user.is_superuser:
+            if header_tenant_id is None or not is_superadmin(current_user):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Select a tenant before accessing tenant data",
                 )
             tenant_id = header_tenant_id
-            request.state.tenant_id = tenant_id
-            session.info["tenant_id"] = tenant_id
+        elif header_tenant_id is not None and header_tenant_id != tenant_id:
+            if not is_superadmin(current_user):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="X-Tenant-ID does not match the selected tenant in the access token",
+                )
+            # Platform superadmins may select a different tenant explicitly.
+            tenant_id = header_tenant_id
+        request.state.tenant_id = tenant_id
+        session.info["tenant_id"] = tenant_id
     else:
         if header_tenant_id is None:
             raise HTTPException(
@@ -218,7 +219,7 @@ async def require_tenant_context(
             detail="Tenant not found or inactive",
         )
 
-    if current_user is not None and not current_user.is_superuser:
+    if current_user is not None and not is_superadmin(current_user):
         membership = await session.scalar(
             select(TenantMembership).where(
                 TenantMembership.user_id == current_user.id,

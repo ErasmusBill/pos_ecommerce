@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlmodel import SQLModel
 
 import common.tenancy  # noqa: F401
+import audit.models  # noqa: F401
 from config import settings
 from tenancy.constants import DEFAULT_TENANT_ID
 from tenancy.models import Tenant

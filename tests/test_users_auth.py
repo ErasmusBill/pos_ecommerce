@@ -188,3 +188,12 @@ def test_login_rate_limiting(client: TestClient) -> None:
         json={"email": "nobody@example.com", "password": "wrongpassword"},
     )
     assert limited.status_code == 429
+    assert limited.headers.get("Retry-After") == "60"
+
+    # Separate client IP via X-Forwarded-For gets its own bucket
+    other_ip = client.post(
+        "/users/login",
+        headers={"X-Forwarded-For": "203.0.113.42, 10.0.0.1"},
+        json={"email": "nobody@example.com", "password": "wrongpassword"},
+    )
+    assert other_ip.status_code == 401

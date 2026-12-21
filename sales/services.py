@@ -1,10 +1,13 @@
 import uuid
+import hashlib
+import json
 from collections import defaultdict
 from datetime import datetime, timezone
 from decimal import Decimal
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 
@@ -62,6 +65,40 @@ async def _get_sale_or_404(session: AsyncSession, sale_id: uuid.UUID) -> Sale:
     return sale
 
 
+async def _get_sale_by_idempotency_key(
+    session: AsyncSession, key: str
+) -> Sale | None:
+    stmt = (
+        select(Sale)
+        .options(
+            selectinload(Sale.items),
+            selectinload(Sale.tags),
+            selectinload(Sale.delivery),
+        )
+        .where(Sale.idempotency_key == key)
+    )
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+def _sale_payload_hash(data: SaleCreate) -> str:
+    canonical = data.model_dump(mode="json", exclude={"idempotency_key"})
+    encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _idempotent_sale_response(sale: Sale, payload_hash: str) -> CustomResponse:
+    if sale.idempotency_payload_hash != payload_hash:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Idempotency key was already used for a different sale",
+        )
+    return CustomResponse(
+        message="Sale was already synchronized",
+        data=SaleRead.model_validate(sale),
+        status_code=status.HTTP_200_OK,
+    )
+
+
 async def create_sale_tag(session: AsyncSession, data: SaleTagCreate, cache: CacheBackend | None = None) -> CustomResponse:
     """Create a sale tag and invalidate tag list caches."""
     existing = (
@@ -98,6 +135,12 @@ async def create_sale(session: AsyncSession, data: SaleCreate, cache: CacheBacke
             detail="customer_id is required for e-commerce sales",
         )
 
+    payload_hash = _sale_payload_hash(data) if data.idempotency_key else None
+    if data.idempotency_key:
+        existing = await _get_sale_by_idempotency_key(session, data.idempotency_key)
+        if existing is not None:
+            return _idempotent_sale_response(existing, payload_hash)
+
     product_ids = list({item.product_id for item in data.items})
     products_list = list(
         (await session.execute(select(Product).where(Product.id.in_(product_ids))))
@@ -118,12 +161,12 @@ async def create_sale(session: AsyncSession, data: SaleCreate, cache: CacheBacke
 
     for pid, qty in requested_qty.items():
         product = products_by_id[pid]
-        if not product.is_active:
+        if not product.is_active and not data.offline_sync:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Product '{product.name}' is not active",
             )
-        if product.quantity < qty:
+        if product.quantity < qty and not data.offline_sync:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Insufficient stock for '{product.name}' (available: {product.quantity})",
@@ -146,7 +189,8 @@ async def create_sale(session: AsyncSession, data: SaleCreate, cache: CacheBacke
     subtotal = Decimal("0.00")
     for item in data.items:
         product = products_by_id[item.product_id]
-        raw_line = product.selling_price * item.quantity
+        unit_price = item.unit_price if data.offline_sync else product.selling_price
+        raw_line = unit_price * item.quantity
         if item.discount_amount > raw_line:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -160,7 +204,7 @@ async def create_sale(session: AsyncSession, data: SaleCreate, cache: CacheBacke
                 product_name=product.name,
                 sku=product.sku,
                 quantity=item.quantity,
-                unit_price=product.selling_price,
+                unit_price=unit_price,
                 cost_price=product.cost_price,
                 discount_amount=item.discount_amount,
                 line_total=line_total,
@@ -228,6 +272,10 @@ async def create_sale(session: AsyncSession, data: SaleCreate, cache: CacheBacke
         amount_paid=data.amount_paid,
         change_given=change_given,
         notes=data.notes,
+        idempotency_key=data.idempotency_key,
+        idempotency_payload_hash=payload_hash,
+        offline_sync=data.offline_sync,
+        client_created_at=data.client_created_at,
         items=sale_items,
         tags=tags,
         delivery=delivery_obj,
@@ -259,6 +307,13 @@ async def create_sale(session: AsyncSession, data: SaleCreate, cache: CacheBacke
                 )
             )
         await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        if data.idempotency_key:
+            existing = await _get_sale_by_idempotency_key(session, data.idempotency_key)
+            if existing is not None:
+                return _idempotent_sale_response(existing, payload_hash)
+        raise
     except Exception:
         await session.rollback()
         raise
@@ -271,7 +326,7 @@ async def create_sale(session: AsyncSession, data: SaleCreate, cache: CacheBacke
 
     created = await _get_sale_or_404(session, sale.id)
     return CustomResponse(
-        message="Sale recorded successfully",
+        message="Offline sale synchronized successfully" if data.offline_sync else "Sale recorded successfully",
         data=SaleRead.model_validate(created),
         status_code=status.HTTP_201_CREATED,
     )

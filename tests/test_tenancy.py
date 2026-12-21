@@ -480,11 +480,13 @@ def test_storefront_resolves_tenant_and_returns_only_public_products(
         headers={"Authorization": "", "X-Tenant-ID": ""},
     )
     assert resolved.status_code == 200
-    assert resolved.json() == {
-        "id": tenant_id,
-        "name": "Storefront Shop",
-        "slug": "storefront-shop",
-    }
+    resolved_data = resolved.json()
+    assert resolved_data["id"] == tenant_id
+    assert resolved_data["name"] == "Storefront Shop"
+    assert resolved_data["slug"] == "storefront-shop"
+    assert resolved_data["storefront_currency"] == "GHS"
+    assert "tenant_memberships" not in resolved_data
+    assert "is_active" not in resolved_data
 
     guest_headers = {"Authorization": "", "X-Tenant-ID": tenant_id}
     catalog = client.get(
@@ -523,3 +525,268 @@ def test_storefront_resolves_tenant_and_returns_only_public_products(
         f"/inventory/lookup/{active_product['sku']}",
         headers=guest_headers,
     ).status_code == 401
+
+
+def test_storefront_settings_patch_clear_and_reads(client: TestClient) -> None:
+    tenant_id = str(DEFAULT_TENANT_ID)
+    initial = client.patch(
+        f"/tenants/{tenant_id}/storefront",
+        json={
+            "storefront_announcement": "Free delivery this week",
+            "storefront_hero_title": "Fresh arrivals",
+            "storefront_button_shape": "pill",
+            "storefront_catalog_background_color": "#f8fafc",
+            "storefront_product_card_radius": 14,
+            "storefront_catalog_columns": 4,
+            "storefront_footer_phone": "+233 20 123 4567",
+            "storefront_footer_location": "Accra, Ghana",
+            "storefront_footer_instagram_url": "https://instagram.com/shop",
+            "storefront_footer_facebook_url": "http://facebook.com/shop",
+            "storefront_footer_tiktok_url": "https://tiktok.com/@shop",
+            "storefront_footer_whatsapp_url": "https://wa.me/233201234567",
+        },
+    )
+    assert initial.status_code == 200
+    initial_data = initial.json()
+    assert initial_data["storefront_announcement"] == "Free delivery this week"
+    assert initial_data["storefront_catalog_background_color"] == "#F8FAFC"
+    assert initial_data["storefront_catalog_columns"] == 4
+
+    partial = client.patch(
+        f"/tenants/{tenant_id}/storefront",
+        json={
+            "storefront_announcement": None,
+            "storefront_product_card_background_color": None,
+            "storefront_catalog_title": "Our collection",
+            "storefront_footer_phone": "",
+            "storefront_footer_location": None,
+            "storefront_footer_instagram_url": None,
+            "storefront_footer_facebook_url": "",
+            "storefront_footer_tiktok_url": None,
+            "storefront_footer_whatsapp_url": "",
+        },
+    )
+    assert partial.status_code == 200
+    partial_data = partial.json()
+    assert partial_data["storefront_announcement"] is None
+    assert partial_data["storefront_product_card_background_color"] is None
+    assert partial_data["storefront_catalog_title"] == "Our collection"
+    assert partial_data["storefront_hero_title"] == "Fresh arrivals"
+    assert partial_data["storefront_button_shape"] == "pill"
+    assert partial_data["storefront_product_card_radius"] == 14
+    for field in (
+        "storefront_footer_phone", "storefront_footer_location",
+        "storefront_footer_instagram_url", "storefront_footer_facebook_url",
+        "storefront_footer_tiktok_url", "storefront_footer_whatsapp_url",
+    ):
+        assert partial_data[field] is None
+
+    tenants = client.get("/tenants")
+    assert tenants.status_code == 200
+    tenant_read = next(item for item in tenants.json() if item["id"] == tenant_id)
+    resolved = client.get("/tenants/resolve/default")
+    assert resolved.status_code == 200
+    storefront_read = resolved.json()
+
+    fields = (
+        "storefront_announcement",
+        "storefront_hero_title",
+        "storefront_hero_background_template",
+        "storefront_hero_background_image_url",
+        "storefront_hero_overlay_color",
+        "storefront_hero_overlay_opacity",
+        "storefront_button_shape",
+        "storefront_catalog_background_color",
+        "storefront_product_card_radius",
+        "storefront_catalog_columns",
+        "storefront_catalog_title",
+        "theme_primary_color",
+        "storefront_currency",
+        "storefront_locale",
+        "storefront_footer_phone",
+        "storefront_footer_location",
+        "storefront_footer_instagram_url",
+        "storefront_footer_facebook_url",
+        "storefront_footer_tiktok_url",
+        "storefront_footer_whatsapp_url",
+    )
+    for field in fields:
+        assert tenant_read[field] == partial_data[field]
+        assert storefront_read[field] == partial_data[field]
+
+
+def test_storefront_hero_background_defaults_updates_and_image_clear(
+    client: TestClient,
+) -> None:
+    tenant_id = str(DEFAULT_TENANT_ID)
+    default_read = client.get("/tenants/resolve/default")
+    assert default_read.status_code == 200
+    assert default_read.json()["storefront_hero_background_template"] == "bloom"
+    assert default_read.json()["storefront_hero_background_image_url"] is None
+    assert default_read.json()["storefront_hero_overlay_color"] == "#fffaf8"
+    assert default_read.json()["storefront_hero_overlay_opacity"] == 24
+
+    updated = client.patch(
+        f"/tenants/{tenant_id}/storefront",
+        json={
+            "storefront_hero_background_template": "coastal",
+            "storefront_hero_background_image_url": "https://cdn.example.com/hero.jpg",
+            "storefront_hero_overlay_color": "#fffaf8",
+            "storefront_hero_overlay_opacity": 72,
+        },
+    )
+    assert updated.status_code == 200
+    assert updated.json()["storefront_hero_background_template"] == "coastal"
+    assert updated.json()["storefront_hero_background_image_url"] == "https://cdn.example.com/hero.jpg"
+    assert updated.json()["storefront_hero_overlay_opacity"] == 72
+
+    public_read = client.get("/tenants/resolve/default")
+    assert public_read.status_code == 200
+    for field in (
+        "storefront_hero_background_template",
+        "storefront_hero_background_image_url",
+        "storefront_hero_overlay_color",
+        "storefront_hero_overlay_opacity",
+    ):
+        assert public_read.json()[field] == updated.json()[field]
+
+    cleared = client.patch(
+        f"/tenants/{tenant_id}/storefront",
+        json={"storefront_hero_background_image_url": None},
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["storefront_hero_background_image_url"] is None
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"storefront_hero_background_template": "forest"},
+        {"storefront_hero_overlay_color": "#fff"},
+        {"storefront_hero_overlay_opacity": -1},
+        {"storefront_hero_overlay_opacity": 91},
+        {"storefront_hero_background_image_url": "javascript:alert(1)"},
+        {"storefront_hero_background_image_url": "x" * 2049},
+    ],
+)
+def test_invalid_storefront_hero_background_settings_are_rejected(
+    client: TestClient, payload: dict[str, object]
+) -> None:
+    response = client.patch(
+        f"/tenants/{DEFAULT_TENANT_ID}/storefront",
+        json=payload,
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"storefront_catalog_background_color": "#abc"},
+        {"storefront_button_shape": "oval"},
+        {"storefront_product_card_radius": 29},
+        {"storefront_product_card_radius": -1},
+        {"storefront_catalog_columns": 6},
+        {"storefront_hero_title": "x" * 61},
+        {"storefront_footer_phone": "x" * 33},
+        {"storefront_footer_location": "x" * 161},
+        {"storefront_footer_instagram_url": "javascript:alert(1)"},
+        {"storefront_footer_facebook_url": "//facebook.com/shop"},
+        {"storefront_footer_tiktok_url": "x" * 301},
+        {"storefront_footer_whatsapp_url": "https://"},
+        {"theme_primary_color": None},
+    ],
+)
+def test_invalid_storefront_settings_are_rejected(
+    client: TestClient, payload: dict[str, object]
+) -> None:
+    response = client.patch(
+        f"/tenants/{DEFAULT_TENANT_ID}/storefront",
+        json=payload,
+    )
+    assert response.status_code == 422
+
+
+def test_storefront_updates_are_tenant_scoped_and_superadmins_can_select_tenant(
+    client: TestClient,
+) -> None:
+    tenant_a = client.post(
+        "/tenants", json={"name": "Store A", "slug": "store-a"}
+    ).json()["id"]
+    tenant_b = client.post(
+        "/tenants", json={"name": "Store B", "slug": "store-b"}
+    ).json()["id"]
+
+    from unittest.mock import patch
+
+    with patch("users.services.send_activation_email_task.delay") as activation:
+        created_user = client.post(
+            "/users",
+            headers={"Authorization": ""},
+            json={
+                "first_name": "Store",
+                "last_name": "Owner",
+                "email": "store-owner@example.com",
+                "password": "strongpassword",
+            },
+        )
+    assert created_user.status_code == 201
+    user_id = created_user.json()["data"]["id"]
+    activation_token = activation.call_args.args[1]
+    assert client.post("/users/activate", json={"token": activation_token}).status_code == 200
+
+    membership = client.post(
+        f"/tenants/{tenant_a}/members",
+        json={"user_id": user_id, "role": "owner"},
+    )
+    assert membership.status_code == 201
+    login = client.post(
+        "/users/login",
+        json={
+            "email": "store-owner@example.com",
+            "password": "strongpassword",
+            "tenant_id": tenant_a,
+        },
+    )
+    assert login.status_code == 200
+    owner_headers = {
+        "Authorization": f"Bearer {login.json()['data']['access_token']}",
+        "X-Tenant-ID": tenant_a,
+    }
+
+    own_update = client.patch(
+        f"/tenants/{tenant_a}/storefront",
+        headers=owner_headers,
+        json={
+            "storefront_hero_title": "My store",
+            "storefront_footer_instagram_url": "https://instagram.com/store-a",
+        },
+    )
+    assert own_update.status_code == 200
+    assert own_update.json()["storefront_footer_instagram_url"] == "https://instagram.com/store-a"
+    cross_tenant_update = client.patch(
+        f"/tenants/{tenant_b}/storefront",
+        headers=owner_headers,
+        json={
+            "storefront_hero_title": "Unauthorized",
+            "storefront_hero_background_template": "sunrise",
+            "storefront_footer_instagram_url": "https://instagram.com/unauthorized",
+        },
+    )
+    assert cross_tenant_update.status_code == 403
+    assert client.get("/tenants/resolve/store-b").json()["storefront_hero_title"] is None
+    assert client.get("/tenants/resolve/store-b").json()["storefront_footer_instagram_url"] is None
+    assert (
+        client.get("/tenants/resolve/store-b").json()["storefront_hero_background_template"]
+        == "bloom"
+    )
+
+    # The fixture superadmin token is scoped to the default tenant. Explicitly
+    # selecting another tenant must still permit a platform-level update.
+    superadmin_update = client.patch(
+        f"/tenants/{tenant_b}/storefront",
+        headers={"X-Tenant-ID": tenant_b},
+        json={"storefront_hero_title": "System-managed update"},
+    )
+    assert superadmin_update.status_code == 200
+    assert superadmin_update.json()["storefront_hero_title"] == "System-managed update"

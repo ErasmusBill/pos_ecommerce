@@ -69,7 +69,7 @@ class RequestScopedCache:
         self._request = request
 
     def _key(self, key: str) -> str:
-        if key.startswith(("auth:", "user:", "users:")):
+        if key.startswith(("auth:", "user:", "users:", "ratelimit:")):
             return key
         tenant_id = getattr(self._request.state, "tenant_id", None)
         return f"tenant:{tenant_id}:{key}" if tenant_id is not None else key

@@ -90,6 +90,11 @@ class Sale(TenantScoped, table=True):
             "receipt_number",
             name="uq_sales_tenant_receipt_number",
         ),
+        UniqueConstraint(
+            "tenant_id",
+            "idempotency_key",
+            name="uq_sales_tenant_idempotency_key",
+        ),
     )
 
     receipt_number: str = Field(index=True)
@@ -105,6 +110,10 @@ class Sale(TenantScoped, table=True):
     amount_paid: Decimal = Field(default=Decimal("0.00"), max_digits=12, decimal_places=2)
     change_given: Decimal = Field(default=Decimal("0.00"), max_digits=12, decimal_places=2)
     notes: str | None = None
+    idempotency_key: str | None = Field(default=None, max_length=128)
+    idempotency_payload_hash: str | None = Field(default=None, max_length=64)
+    offline_sync: bool = Field(default=False)
+    client_created_at: datetime | None = None
 
     items: list["SaleItem"] = Relationship(
         back_populates="sale",

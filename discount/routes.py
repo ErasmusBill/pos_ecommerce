@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.cache import CacheDep
+from common.rate_limit import rate_limit
 from common.pagination import PaginatedResponse, PaginationDep
 from common.response import CustomResponse, DataResponse, MessageResponse
 from dbconfig.db import get_session
@@ -42,6 +43,7 @@ router = APIRouter(
 
 @router.post(
     "/validate",
+    dependencies=[Depends(rate_limit(max_requests=20, window_seconds=60))],
     response_model=DataResponse[DiscountValidationResult],
 )
 async def validate_discount_route(data: DiscountValidateRequest, session: SessionDep) -> CustomResponse:

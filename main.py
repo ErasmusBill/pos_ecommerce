@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from cart.routes import router as cart_router
+from audit.routes import router as admin_router
 from common.cache import close_cache
 from config import settings
 from dbconfig.db import create_db_and_tables, engine
@@ -45,6 +46,7 @@ app.add_middleware(
 settings.MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=str(settings.MEDIA_ROOT)), name="media")
 app.include_router(users_router)
+app.include_router(admin_router)
 app.include_router(tenancy_router)
 app.include_router(inventory_router)
 app.include_router(discount_router)

@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, UploadFile, status
-from sqlalchemy import func
+from sqlalchemy import delete as sql_delete, func, or_, update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
@@ -20,8 +20,13 @@ from common.utils import (
     hash_token,
     verify_password,
 )
-from users.models import Permission, Profile, Role, User
+from users.authorization import SUPERADMIN_ROLE_NAME, is_superadmin
+from users.models import Permission, Profile, Role, User, UserRoleLink
 from tenancy.models import Tenant, TenantMembership
+from cart.models import Cart
+from discount.models import DiscountUsage
+from notification.models import Notification
+from sales.models import POSShift, Sale
 from users.schema import (
     AccountActivationConfirm,
     ChangePasswordRequest,
@@ -40,6 +45,7 @@ from users.schema import (
     UserRead,
     UserStatusUpdate,
     UserUpdate,
+    UserRead,
 )
 from users.selectors import (
     USERS_LIST_VERSION_KEY,
@@ -47,6 +53,7 @@ from users.selectors import (
     user_cache_key,
 )
 from users.tasks import send_activation_email_task, send_password_reset_email_task
+from audit.service import new_audit_log
 
 
 async def _invalidate_user_cache(cache: CacheBackend | None, user_id: uuid.UUID | None = None) -> None:
@@ -76,7 +83,29 @@ async def _get_user_with_relations(session: AsyncSession, user_id: uuid.UUID) ->
     return user
 
 
-async def create_user(session: AsyncSession, data: UserCreate, cache: CacheBackend | None = None) -> CustomResponse:
+async def _count_active_superadmins(session: AsyncSession) -> int:
+    count = await session.scalar(
+        select(func.count(User.id)).where(
+            User.is_active.is_(True),
+            or_(
+                User.is_superuser.is_(True),
+                User.id.in_(
+                    select(UserRoleLink.user_id)
+                    .join(Role, Role.id == UserRoleLink.role_id)
+                    .where(Role.name == SUPERADMIN_ROLE_NAME)
+                ),
+            ),
+        )
+    )
+    return count or 0
+
+
+async def create_user(
+    session: AsyncSession,
+    data: UserCreate,
+    cache: CacheBackend | None = None,
+    actor: UserRead | None = None,
+) -> CustomResponse:
     """Create a user and their 1:1 profile in a single atomic transaction."""
     existing = await get_user_by_email(session, data.email)
     if existing is not None:
@@ -99,6 +128,11 @@ async def create_user(session: AsyncSession, data: UserCreate, cache: CacheBacke
     try:
         session.add(user)
         session.add(profile)
+        if actor is not None:
+            session.add(new_audit_log(
+                actor=actor, action="user.created", target_type="user",
+                target_id=str(user.id), metadata={"fields": ["first_name", "last_name", "email"]},
+            ))
         await session.commit()
     except Exception:
         await session.rollback()
@@ -121,10 +155,20 @@ async def create_user(session: AsyncSession, data: UserCreate, cache: CacheBacke
     )
 
 
-async def update_user(session: AsyncSession, user_id: uuid.UUID, data: UserUpdate, cache: CacheBackend | None = None) -> CustomResponse:
+async def update_user(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    data: UserUpdate,
+    cache: CacheBackend | None = None,
+    actor: UserRead | None = None,
+) -> CustomResponse:
     """Partially update a user's core fields and invalidate caches."""
     user = await _get_user_with_relations(session, user_id)
     updates = data.model_dump(exclude_unset=True)
+    changing_active = "is_active" in updates and updates["is_active"] != user.is_active
+    if changing_active and not updates["is_active"] and is_superadmin(user):
+        if await _count_active_superadmins(session) <= 1:
+            raise HTTPException(status_code=409, detail="The last active superadmin cannot be deactivated")
 
     if "email" in updates and updates["email"] != user.email:
         existing = await get_user_by_email(session, updates["email"])
@@ -136,9 +180,20 @@ async def update_user(session: AsyncSession, user_id: uuid.UUID, data: UserUpdat
 
     for field, value in updates.items():
         setattr(user, field, value)
+    if updates.get("is_active") is True:
+        user.is_email_verified = True
+    if changing_active and updates.get("is_active") is False:
+        user.auth_version += 1
     user.updated_at = datetime.now(timezone.utc)
 
     try:
+        if actor is not None:
+            session.add(new_audit_log(
+                actor=actor,
+                action="user.deactivated" if changing_active and not user.is_active else ("user.activated" if changing_active else "user.updated"),
+                target_type="user", target_id=str(user.id),
+                metadata={"fields": sorted(updates.keys())},
+            ))
         await session.commit()
     except Exception:
         await session.rollback()
@@ -158,26 +213,31 @@ async def update_user_status(
     user_id: uuid.UUID,
     data: UserStatusUpdate,
     cache: CacheBackend | None = None,
+    actor: UserRead | None = None,
 ) -> CustomResponse:
     user = await _get_user_with_relations(session, user_id)
-    if user.is_superuser and not data.is_active:
-        active_superusers = await session.scalar(
-            select(func.count(User.id)).where(
-                User.is_superuser.is_(True),
-                User.is_active.is_(True),
-            )
-        )
-        if active_superusers is not None and active_superusers <= 1:
+    if user.is_active and is_superadmin(user) and not data.is_active:
+        if await _count_active_superadmins(session) <= 1:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="The last active superuser cannot be deactivated",
+                detail="The last active superadmin cannot be deactivated",
             )
 
+    changed = user.is_active != data.is_active
     user.is_active = data.is_active
     if data.is_active:
         user.is_email_verified = True
+    elif changed:
+        user.auth_version += 1
     user.updated_at = datetime.now(timezone.utc)
     try:
+        if actor is not None and changed:
+            session.add(new_audit_log(
+                actor=actor,
+                action="user.deactivated" if not data.is_active else "user.activated",
+                target_type="user", target_id=str(user.id),
+                metadata={"is_active": data.is_active},
+            ))
         await session.commit()
     except Exception:
         await session.rollback()
@@ -219,11 +279,46 @@ async def update_profile(session: AsyncSession, user_id: uuid.UUID, data: Profil
     )
 
 
-async def delete_user(session: AsyncSession, user_id: uuid.UUID, cache: CacheBackend | None = None) -> CustomResponse:
-    """Delete a user (cascades to profile) and invalidate caches."""
+async def delete_user(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    cache: CacheBackend | None = None,
+    actor: UserRead | None = None,
+) -> CustomResponse:
+    """Delete a user, protecting the last active platform superadmin."""
     user = await _get_user_with_relations(session, user_id)
+    if is_superadmin(user) and user.is_active:
+        if await _count_active_superadmins(session) <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The last active superadmin cannot be deleted",
+            )
+
+    open_shifts = await session.scalar(
+        select(func.count(POSShift.id))
+        .where(POSShift.cashier_id == user_id)
+        .execution_options(skip_tenant_scope=True)
+    )
+    if open_shifts:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="User is referenced by POS shifts; close or reassign them before deletion",
+        )
 
     try:
+        # Retain commerce records while removing nullable links to the deleted identity.
+        await session.execute(sql_update(Sale).where(Sale.customer_id == user_id).values(customer_id=None).execution_options(skip_tenant_scope=True))
+        await session.execute(sql_update(Sale).where(Sale.cashier_id == user_id).values(cashier_id=None).execution_options(skip_tenant_scope=True))
+        await session.execute(sql_update(Cart).where(Cart.user_id == user_id).values(user_id=None).execution_options(skip_tenant_scope=True))
+        await session.execute(sql_update(DiscountUsage).where(DiscountUsage.customer_id == user_id).values(customer_id=None).execution_options(skip_tenant_scope=True))
+        await session.execute(sql_delete(Notification).where(Notification.user_id == user_id).execution_options(skip_tenant_scope=True))
+        await session.execute(sql_delete(TenantMembership).where(TenantMembership.user_id == user_id))
+        user.roles = []
+        if actor is not None:
+            session.add(new_audit_log(
+                actor=actor, action="user.deleted", target_type="user",
+                target_id=str(user.id), metadata={"business_records_preserved": True},
+            ))
         await session.delete(user)
         await session.commit()
     except Exception:
@@ -325,7 +420,21 @@ async def assign_roles_to_user(session: AsyncSession, user_id: uuid.UUID, role_i
                 detail="One or more roles were not found",
             )
 
+    will_be_superadmin = any(
+        role.name == SUPERADMIN_ROLE_NAME for role in roles
+    )
+    if is_superadmin(user) and user.is_active and not will_be_superadmin:
+        if await _count_active_superadmins(session) <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The last active superadmin cannot be demoted",
+            )
+
     user.roles = roles
+    if not will_be_superadmin:
+        # Retire the compatibility flag when an explicit role assignment
+        # removes platform administrator access.
+        user.is_superuser = False
     user.updated_at = datetime.now(timezone.utc)
 
     try:
@@ -531,7 +640,7 @@ async def login_user(session: AsyncSession, data: LoginRequest, cache: CacheBack
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Tenant not found or inactive",
             )
-        if not user.is_superuser and not any(
+        if not is_superadmin(user) and not any(
             membership.tenant_id == tenant_id for membership, _ in memberships
         ):
             raise HTTPException(
@@ -558,7 +667,8 @@ async def login_user(session: AsyncSession, data: LoginRequest, cache: CacheBack
 
     if tenant_id is not None:
         session.info["tenant_id"] = tenant_id
-    tenant_claims = {"tenant_id": str(tenant_id)} if tenant_id is not None else None
+    tenant_claims = {"tenant_id": str(tenant_id)} if tenant_id is not None else {}
+    tenant_claims["ver"] = user.auth_version
     access_token, _ = create_access_token(str(user.id), tenant_claims)
     refresh_token, refresh_jti, refresh_ttl = create_refresh_token(
         str(user.id), tenant_claims
@@ -603,6 +713,12 @@ async def refresh_access_token(session: AsyncSession, data: RefreshTokenRequest,
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled"
         )
+    if int(payload.get("ver", 0)) != user.auth_version:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token has been revoked",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     tenant_claim = payload.get("tenant_id")
     tenant_id: uuid.UUID | None = None
@@ -622,7 +738,7 @@ async def refresh_access_token(session: AsyncSession, data: RefreshTokenRequest,
             )
         )
         tenant = await session.get(Tenant, tenant_id)
-        if (membership is None and not user.is_superuser) or tenant is None or not tenant.is_active:
+        if (membership is None and not is_superadmin(user)) or tenant is None or not tenant.is_active:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Tenant access is no longer available",
@@ -631,7 +747,8 @@ async def refresh_access_token(session: AsyncSession, data: RefreshTokenRequest,
 
     # Rotate: revoke old refresh token and issue a fresh pair.
     await cache.delete(key)
-    tenant_claims = {"tenant_id": str(tenant_id)} if tenant_id is not None else None
+    tenant_claims = {"tenant_id": str(tenant_id)} if tenant_id is not None else {}
+    tenant_claims["ver"] = user.auth_version
     access_token, _ = create_access_token(str(user.id), tenant_claims)
     new_refresh_token, new_jti, refresh_ttl = create_refresh_token(
         str(user.id), tenant_claims
@@ -717,4 +834,3 @@ async def confirm_password_reset(session: AsyncSession, data: PasswordResetConfi
         message="Password has been reset successfully",
         status_code=status.HTTP_200_OK,
     )
-   

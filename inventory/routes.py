@@ -17,6 +17,8 @@ from inventory.schema import (
     CategoryUpdate,
     InventoryTransactionCreate,
     InventoryTransactionRead,
+    InventoryReceiveCreate,
+    InventoryReceiveRead,
     ProductCreate,
     ProductRead,
     ProductUpdate,
@@ -37,6 +39,7 @@ from inventory.services import (
     delete_category,
     delete_product,
     record_inventory_transaction,
+    receive_inventory_by_code,
     record_stock_audit,
     update_category,
     update_product,
@@ -108,6 +111,20 @@ async def delete_category_route(category_id: uuid.UUID, session: SessionDep, cac
 
 
 # --- Stock transaction, audit & POS lookup routes ---
+
+
+@router.post(
+    "/receive",
+    status_code=status.HTTP_201_CREATED,
+    response_model=DataResponse[InventoryReceiveRead],
+)
+async def receive_inventory_route(
+    data: InventoryReceiveCreate,
+    session: SessionDep,
+    cache: CacheDep,
+) -> CustomResponse:
+    """Scan one product code and receive the entered number of individual units."""
+    return await receive_inventory_by_code(session, data, cache)
 
 
 @router.post(

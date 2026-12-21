@@ -154,11 +154,17 @@ async def get_product_by_id(
     stmt = _product_base_query().where(Product.id == product_id)
     if storefront:
         stmt = stmt.where(Product.is_active.is_(True))
-    product = (await session.execute(stmt)).scalar_one_or_none()
-    if product is None:
+    matches = list((await session.execute(stmt.limit(2))).scalars().all())
+    if not matches:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Product not found"
         )
+    if len(matches) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Product code matches multiple products",
+        )
+    product = matches[0]
 
     read_schema = StorefrontProductRead if storefront else ProductRead
     prod_read = read_schema.model_validate(product)

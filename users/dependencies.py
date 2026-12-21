@@ -5,12 +5,15 @@ from typing import Annotated, Any
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
 from common.cache import CacheDep
 from common.utils import decode_jwt_token
 from dbconfig.db import get_session
+from users.authorization import is_superadmin
 from users.schema import UserRead
 from users.selectors import get_user_by_id
+from users.models import User
 from users.services import access_blocklist_cache_key
 
 bearer_scheme = HTTPBearer(auto_error=True)
@@ -61,6 +64,13 @@ async def get_current_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is disabled",
         )
+    token_version = await session.scalar(select(User.auth_version).where(User.id == user_id))
+    if int(payload.get("ver", 0)) != int(token_version or 0):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session has been revoked",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
 
 
@@ -86,20 +96,25 @@ OptionalCurrentUserDep = Annotated[
 
 
 async def require_superuser(current_user: CurrentUserDep) -> UserRead:
-    """Allow access only to superusers."""
-    if not current_user.is_superuser:
+    """Allow access only to platform superadmins."""
+    if not is_superadmin(current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Superuser privileges required",
+            detail="Superadmin privileges required",
+        )
+    if not current_user.is_email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="A verified superadmin account is required",
         )
     return current_user
 
 
 def require_permission(permission_name: str) -> Callable[..., Coroutine[Any, Any, UserRead]]:
-    """Dependency factory enforcing RBAC permission checks (superusers bypass)."""
+    """Dependency factory enforcing RBAC permission checks (superadmins bypass)."""
 
     async def _permission_checker(current_user: CurrentUserDep) -> UserRead:
-        if current_user.is_superuser:
+        if is_superadmin(current_user):
             return current_user
         user_permissions = {
             perm.name for role in current_user.roles for perm in role.permissions

@@ -24,6 +24,7 @@ from payments.models import (
 from payments.schema import PaymentInitiateRequest, PaymentTransactionRead
 from sales.models import Sale, SaleStatus
 from sales.selectors import invalidate_sale_cache
+from tenancy.models import Tenant
 from users.models import User
 
 PAYSTACK_CURRENCY_MINOR_UNITS = {
@@ -166,7 +167,9 @@ async def initiate_payment(
             )
         paystack_amount = _minor_units(sale.total_amount, currency)
     else:
-        currency = (data.currency or "USD").upper()
+        tenant_id = session.info.get("tenant_id")
+        tenant = await session.get(Tenant, tenant_id) if tenant_id is not None else None
+        currency = (data.currency or (tenant.storefront_currency if tenant else "USD")).upper()
         customer_email = None
         paystack_amount = 0
 

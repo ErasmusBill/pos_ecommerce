@@ -27,6 +27,8 @@ from inventory.schema import (
     CategoryUpdate,
     InventoryTransactionCreate,
     InventoryTransactionRead,
+    InventoryReceiveCreate,
+    InventoryReceiveRead,
     ProductCreate,
     ProductRead,
     ProductUpdate,
@@ -350,6 +352,56 @@ async def record_inventory_transaction(session: AsyncSession, data: InventoryTra
     return CustomResponse(
         message="Inventory transaction recorded successfully",
         data=InventoryTransactionRead.model_validate(tx),
+        status_code=status.HTTP_201_CREATED,
+    )
+
+
+async def receive_inventory_by_code(
+    session: AsyncSession,
+    data: InventoryReceiveCreate,
+    cache: CacheBackend | None = None,
+) -> CustomResponse:
+    """Receive a box/case by scanning its SKU/barcode once and entering unit count."""
+    code = data.code.strip()
+    matches = list((await session.execute(
+        select(Product)
+        .options(selectinload(Product.category))
+        .where(or_(Product.barcode == code, Product.sku == code))
+        .limit(2)
+    )).scalars().all())
+    if not matches:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+    if len(matches) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Product code matches multiple products",
+        )
+    product = matches[0]
+
+    product.quantity += data.quantity
+    product.updated_at = datetime.now(timezone.utc)
+    transaction = InventoryTransaction(
+        product_id=product.id,
+        quantity=data.quantity,
+        transaction_type=TransactionType.ADDITION,
+    )
+    try:
+        session.add(transaction)
+        await session.commit()
+        await session.refresh(transaction)
+    except Exception:
+        await session.rollback()
+        raise
+
+    await invalidate_product_cache(
+        cache, product.id, sku=product.sku, barcode=product.barcode
+    )
+    return CustomResponse(
+        message="Stock received successfully",
+        data=InventoryReceiveRead(
+            product=ProductRead.model_validate(product),
+            transaction=InventoryTransactionRead.model_validate(transaction),
+        ),
         status_code=status.HTTP_201_CREATED,
     )
 

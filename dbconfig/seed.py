@@ -114,10 +114,19 @@ async def _get_or_create_admin(
         session.add(user)
         await session.flush()
     elif not user.is_superuser:
-        raise ValueError(
-            f"{SEED_ADMIN_EMAIL} already belongs to a non-admin account; "
-            "refusing to grant it admin access."
+        has_superadmin_role = await session.scalar(
+            select(UserRoleLink.user_id)
+            .join(Role, Role.id == UserRoleLink.role_id)
+            .where(
+                UserRoleLink.user_id == user.id,
+                Role.name == "superadmin",
+            )
         )
+        if has_superadmin_role is None:
+            raise ValueError(
+                f"{SEED_ADMIN_EMAIL} already belongs to a non-admin account; "
+                "refusing to grant it admin access."
+            )
     return user
 
 
@@ -375,6 +384,14 @@ async def seed_data(session: AsyncSession, admin_password: str) -> None:
         admin = await _get_or_create_admin(session, admin_password)
         await _ensure_admin_membership(session, admin)
         await _ensure_admin_profile(session, admin)
+
+        superadmin_role = await _get_or_create_role(
+            session,
+            "superadmin",
+            "Platform-wide system engineer with access to users, roles, "
+            "permissions, tenants, memberships, and tenant-scoped operations.",
+        )
+        await _ensure_user_role(session, admin, superadmin_role)
 
         permission_names = (
             "inventory:read",

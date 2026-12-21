@@ -10,6 +10,7 @@ from common.pagination import PaginatedResponse, PaginationDep
 from common.rate_limit import rate_limit
 from common.response import CustomResponse, DataResponse, MessageResponse
 from dbconfig.db import get_session
+from users.authorization import is_superadmin
 from users.dependencies import (
     CurrentUserDep,
     OptionalCurrentUserDep,
@@ -71,7 +72,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 
 def _require_self_or_superuser(user_id: uuid.UUID, current_user: UserRead) -> None:
-    if user_id != current_user.id and not current_user.is_superuser:
+    if user_id != current_user.id and not is_superadmin(current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You may only manage your own account",
@@ -90,7 +91,11 @@ async def login_route(data: LoginRequest, session: SessionDep, cache: CacheDep) 
     return await login_user(session, data, cache)
 
 
-@router.post("/token/refresh", response_model=TokenResponseEnvelope)
+@router.post(
+    "/token/refresh",
+    dependencies=[Depends(rate_limit(max_requests=20, window_seconds=60))],
+    response_model=TokenResponseEnvelope,
+)
 async def refresh_token_route(data: RefreshTokenRequest, session: SessionDep, cache: CacheDep) -> CustomResponse:
     return await refresh_access_token(session, data, cache)
 
@@ -173,7 +178,11 @@ async def get_role_route(
 # --- Account activation & Password reset routes ---
 
 
-@router.post("/activate", response_model=DataResponse[UserRead])
+@router.post(
+    "/activate",
+    dependencies=[Depends(rate_limit(max_requests=10, window_seconds=60))],
+    response_model=DataResponse[UserRead],
+)
 async def activate_account_route(data: AccountActivationConfirm, session: SessionDep, cache: CacheDep) -> CustomResponse:
     return await activate_account(session, data, cache)
 
@@ -196,7 +205,11 @@ async def request_password_reset_route(data: PasswordResetRequest, session: Sess
     return await request_password_reset(session, data, cache)
 
 
-@router.post("/password-reset/confirm", response_model=MessageResponse)
+@router.post(
+    "/password-reset/confirm",
+    dependencies=[Depends(rate_limit(max_requests=10, window_seconds=60))],
+    response_model=MessageResponse,
+)
 async def confirm_password_reset_route(data: PasswordResetConfirm, session: SessionDep, cache: CacheDep) -> CustomResponse:
     return await confirm_password_reset(session, data, cache)
 
@@ -207,6 +220,7 @@ async def confirm_password_reset_route(data: PasswordResetConfirm, session: Sess
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit(max_requests=20, window_seconds=60))],
     openapi_extra={"security": [{}, {"HTTPBearer": []}]},
     response_model=DataResponse[UserRead],
 )
@@ -216,14 +230,23 @@ async def create_user_route(
     cache: CacheDep,
     current_user: OptionalCurrentUserDep,
 ) -> CustomResponse:
+    if current_user is not None and is_superadmin(current_user) and not current_user.is_email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="A verified superadmin account is required",
+        )
     if data.is_active is True and (
-        current_user is None or not current_user.is_superuser
+        current_user is None
+        or not is_superadmin(current_user)
+        or not current_user.is_email_verified
     ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only superusers can set account activation during user creation",
+            detail="Only superadmins can set account activation during user creation",
         )
-    return await create_user(session, data, cache)
+    return await create_user(
+        session, data, cache, actor=current_user if current_user and is_superadmin(current_user) else None
+    )
 
 
 @router.get("", response_model=PaginatedResponse[UserRead])
@@ -256,9 +279,9 @@ async def update_user_status_route(
     data: UserStatusUpdate,
     session: SessionDep,
     cache: CacheDep,
-    _: PlatformAdminDep,
+    admin: PlatformAdminDep,
 ) -> CustomResponse:
-    return await update_user_status(session, user_id, data, cache)
+    return await update_user_status(session, user_id, data, cache, actor=admin)
 
 
 @router.patch("/{user_id}", response_model=DataResponse[UserRead])
@@ -267,9 +290,9 @@ async def update_user_route(
     data: UserUpdate,
     session: SessionDep,
     cache: CacheDep,
-    _: PlatformAdminDep,
+    admin: PlatformAdminDep,
 ) -> CustomResponse:
-    return await update_user(session, user_id, data, cache)
+    return await update_user(session, user_id, data, cache, actor=admin)
 
 
 @router.delete("/{user_id}", response_model=MessageResponse)
@@ -277,9 +300,9 @@ async def delete_user_route(
     user_id: uuid.UUID,
     session: SessionDep,
     cache: CacheDep,
-    _: PlatformAdminDep,
+    admin: PlatformAdminDep,
 ) -> CustomResponse:
-    return await delete_user(session, user_id, cache)
+    return await delete_user(session, user_id, cache, actor=admin)
 
 
 @router.patch("/{user_id}/profile", response_model=DataResponse[UserRead])

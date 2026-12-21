@@ -44,6 +44,7 @@ class User(BaseDBModel, table=True):
     is_active: bool = Field(default=False)
     is_email_verified: bool = Field(default=False)
     is_superuser: bool = Field(default=False)
+    auth_version: int = Field(default=0, nullable=False)
 
     # One-to-one: uselist=False returns a single Profile | None instead of a list.
     profile: Optional["Profile"] = Relationship(

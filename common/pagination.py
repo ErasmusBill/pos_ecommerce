@@ -12,13 +12,8 @@ T = TypeVar("T")
 class PaginationParams:
     """Query parameters for page-based pagination."""
 
-    def __init__(
-        self,
-        page: int = Query(default=1, ge=1, description="Page number (1-indexed)"),
-        page_size: int = Query(
-            default=20, ge=1, le=100, description="Number of items per page"
-        ),
-    ) -> None:
+    def __init__(self, page: int = Query(default=1, ge=1, description="Page number (1-indexed)"), page_size: int = Query(default=20, ge=1, le=100, description="Number of items per page"),) -> None:
+
         self.page = page
         self.page_size = page_size
 
@@ -40,11 +35,8 @@ class PaginatedResponse(BaseModel, Generic[T]):
     pages: int
 
 
-async def paginate(
-    session: AsyncSession,
-    statement: Select[tuple[T]],
-    params: PaginationParams,
-) -> PaginatedResponse[T]:
+async def paginate(session: AsyncSession, statement: Select[tuple[T]], params: PaginationParams,) -> PaginatedResponse[T]:
+    
     """Execute a SQLModel/SQLAlchemy select statement with pagination."""
     count_stmt = select(func.count()).select_from(statement.subquery())
     total = (await session.execute(count_stmt)).scalar_one()

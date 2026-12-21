@@ -3783,6 +3783,17 @@
                 }
               ],
               "title": "Email"
+            },
+            "is_active": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
             }
           },
           "type": "object",
@@ -4921,25 +4932,7 @@
         }
       }
     ],
-    "requestBody": {
-      "multipart/form-data": {
-        "schema_name": "Body_upload_profile_avatar_route_users__user_id__profile_avatar_post",
-        "definition": {
-          "properties": {
-            "file": {
-              "type": "string",
-              "contentMediaType": "application/octet-stream",
-              "title": "File"
-            }
-          },
-          "type": "object",
-          "required": [
-            "file"
-          ],
-          "title": "Body_upload_profile_avatar_route_users__user_id__profile_avatar_post"
-        }
-      }
-    },
+    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -5921,6 +5914,368 @@
   },
   {
     "method": "GET",
+    "path": "/admin/audit-logs",
+    "operationId": "list_audit_logs_route_admin_audit_logs_get",
+    "tags": [
+      "admin"
+    ],
+    "parameters": [
+      {
+        "name": "tenant_id",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tenant Id"
+        }
+      },
+      {
+        "name": "actor_id",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Actor Id"
+        }
+      },
+      {
+        "name": "action",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Action"
+        }
+      },
+      {
+        "name": "outcome",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 24
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outcome"
+        }
+      },
+      {
+        "name": "date_from",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Date From"
+        }
+      },
+      {
+        "name": "date_to",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Date To"
+        }
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Page number (1-indexed)",
+          "default": 1,
+          "title": "Page"
+        },
+        "description": "Page number (1-indexed)"
+      },
+      {
+        "name": "page_size",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Number of items per page",
+          "default": 20,
+          "title": "Page Size"
+        },
+        "description": "Number of items per page"
+      }
+    ],
+    "requestBody": {},
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "PaginatedResponse_AuditLogRead_",
+            "definition": {
+              "properties": {
+                "items": {
+                  "items": {
+                    "schema_name": "AuditLogRead",
+                    "definition": {
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "title": "Id"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "format": "date-time",
+                          "title": "Timestamp"
+                        },
+                        "actor_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "title": "Actor Id"
+                        },
+                        "actor_display_name": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "title": "Actor Display Name"
+                        },
+                        "actor_email": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "title": "Actor Email"
+                        },
+                        "action": {
+                          "type": "string",
+                          "title": "Action"
+                        },
+                        "tenant_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "title": "Tenant Id"
+                        },
+                        "tenant_name": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "title": "Tenant Name"
+                        },
+                        "target_type": {
+                          "type": "string",
+                          "title": "Target Type"
+                        },
+                        "target_id": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "title": "Target Id"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "title": "Outcome"
+                        },
+                        "metadata": {
+                          "additionalProperties": true,
+                          "type": "object",
+                          "title": "Metadata"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "timestamp",
+                        "actor_id",
+                        "actor_display_name",
+                        "actor_email",
+                        "action",
+                        "tenant_id",
+                        "tenant_name",
+                        "target_type",
+                        "target_id",
+                        "outcome",
+                        "metadata"
+                      ],
+                      "title": "AuditLogRead"
+                    }
+                  },
+                  "type": "array",
+                  "title": "Items"
+                },
+                "total": {
+                  "type": "integer",
+                  "title": "Total"
+                },
+                "page": {
+                  "type": "integer",
+                  "title": "Page"
+                },
+                "page_size": {
+                  "type": "integer",
+                  "title": "Page Size"
+                },
+                "pages": {
+                  "type": "integer",
+                  "title": "Pages"
+                }
+              },
+              "type": "object",
+              "required": [
+                "items",
+                "total",
+                "page",
+                "page_size",
+                "pages"
+              ],
+              "title": "PaginatedResponse[AuditLogRead]"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema_name": "HTTPValidationError",
+            "definition": {
+              "properties": {
+                "detail": {
+                  "items": {
+                    "schema_name": "ValidationError",
+                    "definition": {
+                      "properties": {
+                        "loc": {
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "integer"
+                              }
+                            ]
+                          },
+                          "type": "array",
+                          "title": "Location"
+                        },
+                        "msg": {
+                          "type": "string",
+                          "title": "Message"
+                        },
+                        "type": {
+                          "type": "string",
+                          "title": "Error Type"
+                        },
+                        "input": {
+                          "title": "Input"
+                        },
+                        "ctx": {
+                          "type": "object",
+                          "title": "Context"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "loc",
+                        "msg",
+                        "type"
+                      ],
+                      "title": "ValidationError"
+                    }
+                  },
+                  "type": "array",
+                  "title": "Detail"
+                }
+              },
+              "type": "object",
+              "title": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "method": "GET",
     "path": "/tenants/resolve/{slug}",
     "operationId": "resolve_tenant_storefront_route_tenants_resolve__slug__get",
     "tags": [
@@ -6001,6 +6356,300 @@
                 "storefront_locale": {
                   "type": "string",
                   "title": "Storefront Locale"
+                },
+                "storefront_announcement": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Announcement"
+                },
+                "storefront_hero_eyebrow": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Eyebrow"
+                },
+                "storefront_hero_title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Title"
+                },
+                "storefront_hero_emphasis": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Emphasis"
+                },
+                "storefront_hero_description": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Description"
+                },
+                "storefront_hero_background_template": {
+                  "type": "string",
+                  "enum": [
+                    "bloom",
+                    "sunrise",
+                    "botanical",
+                    "coastal",
+                    "lavender"
+                  ],
+                  "title": "Storefront Hero Background Template"
+                },
+                "storefront_hero_background_image_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Background Image Url"
+                },
+                "storefront_hero_overlay_color": {
+                  "type": "string",
+                  "title": "Storefront Hero Overlay Color"
+                },
+                "storefront_hero_overlay_opacity": {
+                  "type": "integer",
+                  "title": "Storefront Hero Overlay Opacity"
+                },
+                "storefront_button_text": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Button Text"
+                },
+                "storefront_button_shape": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "rounded",
+                        "pill",
+                        "square"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Button Shape"
+                },
+                "storefront_footer_tagline": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Tagline"
+                },
+                "storefront_footer_note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Note"
+                },
+                "storefront_catalog_eyebrow": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Eyebrow"
+                },
+                "storefront_catalog_title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Title"
+                },
+                "storefront_catalog_subtitle": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Subtitle"
+                },
+                "storefront_catalog_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Background Color"
+                },
+                "storefront_product_card_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Product Card Background Color"
+                },
+                "storefront_product_card_radius": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Product Card Radius"
+                },
+                "storefront_catalog_columns": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "enum": [
+                        2,
+                        3,
+                        4,
+                        5
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Columns"
+                },
+                "storefront_footer_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Background Color"
+                },
+                "storefront_footer_phone": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Phone"
+                },
+                "storefront_footer_location": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Location"
+                },
+                "storefront_footer_instagram_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Instagram Url"
+                },
+                "storefront_footer_facebook_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Facebook Url"
+                },
+                "storefront_footer_tiktok_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Tiktok Url"
+                },
+                "storefront_footer_whatsapp_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Whatsapp Url"
                 }
               },
               "type": "object",
@@ -6015,7 +6664,10 @@
                 "theme_text_color",
                 "theme_font_family",
                 "storefront_currency",
-                "storefront_locale"
+                "storefront_locale",
+                "storefront_hero_background_template",
+                "storefront_hero_overlay_color",
+                "storefront_hero_overlay_opacity"
               ],
               "title": "TenantStorefrontRead"
             }
@@ -6163,6 +6815,300 @@
                     "type": "string",
                     "title": "Storefront Locale"
                   },
+                  "storefront_announcement": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Announcement"
+                  },
+                  "storefront_hero_eyebrow": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Hero Eyebrow"
+                  },
+                  "storefront_hero_title": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Hero Title"
+                  },
+                  "storefront_hero_emphasis": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Hero Emphasis"
+                  },
+                  "storefront_hero_description": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Hero Description"
+                  },
+                  "storefront_hero_background_template": {
+                    "type": "string",
+                    "enum": [
+                      "bloom",
+                      "sunrise",
+                      "botanical",
+                      "coastal",
+                      "lavender"
+                    ],
+                    "title": "Storefront Hero Background Template"
+                  },
+                  "storefront_hero_background_image_url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Hero Background Image Url"
+                  },
+                  "storefront_hero_overlay_color": {
+                    "type": "string",
+                    "title": "Storefront Hero Overlay Color"
+                  },
+                  "storefront_hero_overlay_opacity": {
+                    "type": "integer",
+                    "title": "Storefront Hero Overlay Opacity"
+                  },
+                  "storefront_button_text": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Button Text"
+                  },
+                  "storefront_button_shape": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "rounded",
+                          "pill",
+                          "square"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Button Shape"
+                  },
+                  "storefront_footer_tagline": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Footer Tagline"
+                  },
+                  "storefront_footer_note": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Footer Note"
+                  },
+                  "storefront_catalog_eyebrow": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Catalog Eyebrow"
+                  },
+                  "storefront_catalog_title": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Catalog Title"
+                  },
+                  "storefront_catalog_subtitle": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Catalog Subtitle"
+                  },
+                  "storefront_catalog_background_color": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Catalog Background Color"
+                  },
+                  "storefront_product_card_background_color": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Product Card Background Color"
+                  },
+                  "storefront_product_card_radius": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Product Card Radius"
+                  },
+                  "storefront_catalog_columns": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "enum": [
+                          2,
+                          3,
+                          4,
+                          5
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Catalog Columns"
+                  },
+                  "storefront_footer_background_color": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Footer Background Color"
+                  },
+                  "storefront_footer_phone": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Footer Phone"
+                  },
+                  "storefront_footer_location": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Footer Location"
+                  },
+                  "storefront_footer_instagram_url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Footer Instagram Url"
+                  },
+                  "storefront_footer_facebook_url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Footer Facebook Url"
+                  },
+                  "storefront_footer_tiktok_url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Footer Tiktok Url"
+                  },
+                  "storefront_footer_whatsapp_url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Storefront Footer Whatsapp Url"
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -6188,6 +7134,9 @@
                   "theme_font_family",
                   "storefront_currency",
                   "storefront_locale",
+                  "storefront_hero_background_template",
+                  "storefront_hero_overlay_color",
+                  "storefront_hero_overlay_opacity",
                   "created_at",
                   "updated_at"
                 ],
@@ -6304,6 +7253,300 @@
                   "type": "string",
                   "title": "Storefront Locale"
                 },
+                "storefront_announcement": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Announcement"
+                },
+                "storefront_hero_eyebrow": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Eyebrow"
+                },
+                "storefront_hero_title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Title"
+                },
+                "storefront_hero_emphasis": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Emphasis"
+                },
+                "storefront_hero_description": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Description"
+                },
+                "storefront_hero_background_template": {
+                  "type": "string",
+                  "enum": [
+                    "bloom",
+                    "sunrise",
+                    "botanical",
+                    "coastal",
+                    "lavender"
+                  ],
+                  "title": "Storefront Hero Background Template"
+                },
+                "storefront_hero_background_image_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Background Image Url"
+                },
+                "storefront_hero_overlay_color": {
+                  "type": "string",
+                  "title": "Storefront Hero Overlay Color"
+                },
+                "storefront_hero_overlay_opacity": {
+                  "type": "integer",
+                  "title": "Storefront Hero Overlay Opacity"
+                },
+                "storefront_button_text": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Button Text"
+                },
+                "storefront_button_shape": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "rounded",
+                        "pill",
+                        "square"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Button Shape"
+                },
+                "storefront_footer_tagline": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Tagline"
+                },
+                "storefront_footer_note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Note"
+                },
+                "storefront_catalog_eyebrow": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Eyebrow"
+                },
+                "storefront_catalog_title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Title"
+                },
+                "storefront_catalog_subtitle": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Subtitle"
+                },
+                "storefront_catalog_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Background Color"
+                },
+                "storefront_product_card_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Product Card Background Color"
+                },
+                "storefront_product_card_radius": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Product Card Radius"
+                },
+                "storefront_catalog_columns": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "enum": [
+                        2,
+                        3,
+                        4,
+                        5
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Columns"
+                },
+                "storefront_footer_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Background Color"
+                },
+                "storefront_footer_phone": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Phone"
+                },
+                "storefront_footer_location": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Location"
+                },
+                "storefront_footer_instagram_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Instagram Url"
+                },
+                "storefront_footer_facebook_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Facebook Url"
+                },
+                "storefront_footer_tiktok_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Tiktok Url"
+                },
+                "storefront_footer_whatsapp_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Whatsapp Url"
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time",
@@ -6329,6 +7572,9 @@
                 "theme_font_family",
                 "storefront_currency",
                 "storefront_locale",
+                "storefront_hero_background_template",
+                "storefront_hero_overlay_color",
+                "storefront_hero_overlay_opacity",
                 "created_at",
                 "updated_at"
               ],
@@ -6535,6 +7781,300 @@
                   "type": "string",
                   "title": "Storefront Locale"
                 },
+                "storefront_announcement": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Announcement"
+                },
+                "storefront_hero_eyebrow": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Eyebrow"
+                },
+                "storefront_hero_title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Title"
+                },
+                "storefront_hero_emphasis": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Emphasis"
+                },
+                "storefront_hero_description": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Description"
+                },
+                "storefront_hero_background_template": {
+                  "type": "string",
+                  "enum": [
+                    "bloom",
+                    "sunrise",
+                    "botanical",
+                    "coastal",
+                    "lavender"
+                  ],
+                  "title": "Storefront Hero Background Template"
+                },
+                "storefront_hero_background_image_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Background Image Url"
+                },
+                "storefront_hero_overlay_color": {
+                  "type": "string",
+                  "title": "Storefront Hero Overlay Color"
+                },
+                "storefront_hero_overlay_opacity": {
+                  "type": "integer",
+                  "title": "Storefront Hero Overlay Opacity"
+                },
+                "storefront_button_text": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Button Text"
+                },
+                "storefront_button_shape": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "rounded",
+                        "pill",
+                        "square"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Button Shape"
+                },
+                "storefront_footer_tagline": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Tagline"
+                },
+                "storefront_footer_note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Note"
+                },
+                "storefront_catalog_eyebrow": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Eyebrow"
+                },
+                "storefront_catalog_title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Title"
+                },
+                "storefront_catalog_subtitle": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Subtitle"
+                },
+                "storefront_catalog_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Background Color"
+                },
+                "storefront_product_card_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Product Card Background Color"
+                },
+                "storefront_product_card_radius": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Product Card Radius"
+                },
+                "storefront_catalog_columns": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "enum": [
+                        2,
+                        3,
+                        4,
+                        5
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Columns"
+                },
+                "storefront_footer_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Background Color"
+                },
+                "storefront_footer_phone": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Phone"
+                },
+                "storefront_footer_location": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Location"
+                },
+                "storefront_footer_instagram_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Instagram Url"
+                },
+                "storefront_footer_facebook_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Facebook Url"
+                },
+                "storefront_footer_tiktok_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Tiktok Url"
+                },
+                "storefront_footer_whatsapp_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Whatsapp Url"
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time",
@@ -6560,6 +8100,9 @@
                 "theme_font_family",
                 "storefront_currency",
                 "storefront_locale",
+                "storefront_hero_background_template",
+                "storefront_hero_overlay_color",
+                "storefront_hero_overlay_opacity",
                 "created_at",
                 "updated_at"
               ],
@@ -6782,6 +8325,347 @@
                 }
               ],
               "title": "Storefront Locale"
+            },
+            "storefront_announcement": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Announcement"
+            },
+            "storefront_hero_eyebrow": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 48
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Hero Eyebrow"
+            },
+            "storefront_hero_title": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Hero Title"
+            },
+            "storefront_hero_emphasis": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Hero Emphasis"
+            },
+            "storefront_hero_description": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 220
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Hero Description"
+            },
+            "storefront_hero_background_template": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "bloom",
+                    "sunrise",
+                    "botanical",
+                    "coastal",
+                    "lavender"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Hero Background Template"
+            },
+            "storefront_hero_background_image_url": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Hero Background Image Url"
+            },
+            "storefront_hero_overlay_color": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Hero Overlay Color"
+            },
+            "storefront_hero_overlay_opacity": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 90.0,
+                  "minimum": 0.0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Hero Overlay Opacity"
+            },
+            "storefront_button_text": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Button Text"
+            },
+            "storefront_button_shape": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "rounded",
+                    "pill",
+                    "square"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Button Shape"
+            },
+            "storefront_footer_tagline": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Footer Tagline"
+            },
+            "storefront_footer_note": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Footer Note"
+            },
+            "storefront_catalog_eyebrow": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 48
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Catalog Eyebrow"
+            },
+            "storefront_catalog_title": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Catalog Title"
+            },
+            "storefront_catalog_subtitle": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Catalog Subtitle"
+            },
+            "storefront_catalog_background_color": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Catalog Background Color"
+            },
+            "storefront_product_card_background_color": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Product Card Background Color"
+            },
+            "storefront_product_card_radius": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 28.0,
+                  "minimum": 0.0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Product Card Radius"
+            },
+            "storefront_catalog_columns": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "enum": [
+                    2,
+                    3,
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Catalog Columns"
+            },
+            "storefront_footer_background_color": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Footer Background Color"
+            },
+            "storefront_footer_phone": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Footer Phone"
+            },
+            "storefront_footer_location": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 160
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Footer Location"
+            },
+            "storefront_footer_instagram_url": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Footer Instagram Url"
+            },
+            "storefront_footer_facebook_url": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Footer Facebook Url"
+            },
+            "storefront_footer_tiktok_url": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Footer Tiktok Url"
+            },
+            "storefront_footer_whatsapp_url": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Footer Whatsapp Url"
             }
           },
           "type": "object",
@@ -6857,6 +8741,300 @@
                   "type": "string",
                   "title": "Storefront Locale"
                 },
+                "storefront_announcement": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Announcement"
+                },
+                "storefront_hero_eyebrow": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Eyebrow"
+                },
+                "storefront_hero_title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Title"
+                },
+                "storefront_hero_emphasis": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Emphasis"
+                },
+                "storefront_hero_description": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Description"
+                },
+                "storefront_hero_background_template": {
+                  "type": "string",
+                  "enum": [
+                    "bloom",
+                    "sunrise",
+                    "botanical",
+                    "coastal",
+                    "lavender"
+                  ],
+                  "title": "Storefront Hero Background Template"
+                },
+                "storefront_hero_background_image_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Background Image Url"
+                },
+                "storefront_hero_overlay_color": {
+                  "type": "string",
+                  "title": "Storefront Hero Overlay Color"
+                },
+                "storefront_hero_overlay_opacity": {
+                  "type": "integer",
+                  "title": "Storefront Hero Overlay Opacity"
+                },
+                "storefront_button_text": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Button Text"
+                },
+                "storefront_button_shape": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "rounded",
+                        "pill",
+                        "square"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Button Shape"
+                },
+                "storefront_footer_tagline": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Tagline"
+                },
+                "storefront_footer_note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Note"
+                },
+                "storefront_catalog_eyebrow": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Eyebrow"
+                },
+                "storefront_catalog_title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Title"
+                },
+                "storefront_catalog_subtitle": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Subtitle"
+                },
+                "storefront_catalog_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Background Color"
+                },
+                "storefront_product_card_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Product Card Background Color"
+                },
+                "storefront_product_card_radius": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Product Card Radius"
+                },
+                "storefront_catalog_columns": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "enum": [
+                        2,
+                        3,
+                        4,
+                        5
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Columns"
+                },
+                "storefront_footer_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Background Color"
+                },
+                "storefront_footer_phone": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Phone"
+                },
+                "storefront_footer_location": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Location"
+                },
+                "storefront_footer_instagram_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Instagram Url"
+                },
+                "storefront_footer_facebook_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Facebook Url"
+                },
+                "storefront_footer_tiktok_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Tiktok Url"
+                },
+                "storefront_footer_whatsapp_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Whatsapp Url"
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time",
@@ -6882,6 +9060,9 @@
                 "theme_font_family",
                 "storefront_currency",
                 "storefront_locale",
+                "storefront_hero_background_template",
+                "storefront_hero_overlay_color",
+                "storefront_hero_overlay_opacity",
                 "created_at",
                 "updated_at"
               ],
@@ -8642,25 +10823,7 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {
-      "multipart/form-data": {
-        "schema_name": "Body_upload_category_image_route_inventory_categories__category_id__image_post",
-        "definition": {
-          "properties": {
-            "file": {
-              "type": "string",
-              "contentMediaType": "application/octet-stream",
-              "title": "File"
-            }
-          },
-          "type": "object",
-          "required": [
-            "file"
-          ],
-          "title": "Body_upload_category_image_route_inventory_categories__category_id__image_post"
-        }
-      }
-    },
+    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -8759,6 +10922,431 @@
                 "data"
               ],
               "title": "DataResponse[CategoryRead]"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema_name": "HTTPValidationError",
+            "definition": {
+              "properties": {
+                "detail": {
+                  "items": {
+                    "schema_name": "ValidationError",
+                    "definition": {
+                      "properties": {
+                        "loc": {
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "integer"
+                              }
+                            ]
+                          },
+                          "type": "array",
+                          "title": "Location"
+                        },
+                        "msg": {
+                          "type": "string",
+                          "title": "Message"
+                        },
+                        "type": {
+                          "type": "string",
+                          "title": "Error Type"
+                        },
+                        "input": {
+                          "title": "Input"
+                        },
+                        "ctx": {
+                          "type": "object",
+                          "title": "Context"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "loc",
+                        "msg",
+                        "type"
+                      ],
+                      "title": "ValidationError"
+                    }
+                  },
+                  "type": "array",
+                  "title": "Detail"
+                }
+              },
+              "type": "object",
+              "title": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/inventory/receive",
+    "operationId": "receive_inventory_route_inventory_receive_post",
+    "tags": [
+      "inventory"
+    ],
+    "parameters": [
+      {
+        "name": "X-Tenant-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id.",
+          "title": "X-Tenant-Id"
+        },
+        "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
+      }
+    ],
+    "requestBody": {
+      "application/json": {
+        "schema_name": "InventoryReceiveCreate",
+        "definition": {
+          "properties": {
+            "code": {
+              "type": "string",
+              "maxLength": 128,
+              "minLength": 1,
+              "title": "Code"
+            },
+            "quantity": {
+              "type": "integer",
+              "maximum": 1000000.0,
+              "minimum": 1.0,
+              "title": "Quantity"
+            }
+          },
+          "type": "object",
+          "required": [
+            "code",
+            "quantity"
+          ],
+          "title": "InventoryReceiveCreate",
+          "description": "Receive stock by scanning a product once and entering the unit count."
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "DataResponse_InventoryReceiveRead_",
+            "definition": {
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "title": "Message"
+                },
+                "data": {
+                  "schema_name": "InventoryReceiveRead",
+                  "definition": {
+                    "properties": {
+                      "product": {
+                        "schema_name": "ProductRead",
+                        "definition": {
+                          "properties": {
+                            "sku": {
+                              "type": "string",
+                              "title": "Sku"
+                            },
+                            "barcode": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Barcode"
+                            },
+                            "name": {
+                              "type": "string",
+                              "title": "Name"
+                            },
+                            "description": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Description"
+                            },
+                            "reorder_level": {
+                              "type": "integer",
+                              "minimum": 0.0,
+                              "title": "Reorder Level",
+                              "default": 0
+                            },
+                            "cost_price": {
+                              "type": "string",
+                              "title": "Cost Price"
+                            },
+                            "selling_price": {
+                              "type": "string",
+                              "title": "Selling Price"
+                            },
+                            "is_active": {
+                              "type": "boolean",
+                              "title": "Is Active",
+                              "default": true
+                            },
+                            "category_id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "title": "Category Id"
+                            },
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "title": "Id"
+                            },
+                            "quantity": {
+                              "type": "integer",
+                              "title": "Quantity"
+                            },
+                            "image_url": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Image Url"
+                            },
+                            "blurhash": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Blurhash"
+                            },
+                            "thumbnail": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Thumbnail"
+                            },
+                            "created_at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "title": "Created At"
+                            },
+                            "updated_at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "title": "Updated At"
+                            },
+                            "category": {
+                              "anyOf": [
+                                {
+                                  "schema_name": "CategoryRead",
+                                  "definition": {
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "title": "Name"
+                                      },
+                                      "description": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "title": "Description"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "title": "Id"
+                                      },
+                                      "image_url": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "title": "Image Url"
+                                      },
+                                      "blurhash": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "title": "Blurhash"
+                                      },
+                                      "thumbnail": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "title": "Thumbnail"
+                                      },
+                                      "created_at": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "title": "Created At"
+                                      },
+                                      "updated_at": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "title": "Updated At"
+                                      }
+                                    },
+                                    "type": "object",
+                                    "required": [
+                                      "name",
+                                      "id",
+                                      "created_at",
+                                      "updated_at"
+                                    ],
+                                    "title": "CategoryRead",
+                                    "description": "Schema for returning a category."
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "type": "object",
+                          "required": [
+                            "sku",
+                            "name",
+                            "cost_price",
+                            "selling_price",
+                            "category_id",
+                            "id",
+                            "quantity",
+                            "created_at",
+                            "updated_at"
+                          ],
+                          "title": "ProductRead",
+                          "description": "Schema for returning a product with its category."
+                        }
+                      },
+                      "transaction": {
+                        "schema_name": "InventoryTransactionRead",
+                        "definition": {
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "title": "Id"
+                            },
+                            "product_id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "title": "Product Id"
+                            },
+                            "quantity": {
+                              "type": "integer",
+                              "title": "Quantity"
+                            },
+                            "transaction_type": {
+                              "schema_name": "TransactionType",
+                              "definition": {
+                                "type": "string",
+                                "enum": [
+                                  "addition",
+                                  "removal",
+                                  "adjustment",
+                                  "sale",
+                                  "return"
+                                ],
+                                "title": "TransactionType",
+                                "description": "Allowed inventory stock movement types."
+                              }
+                            },
+                            "occurred_at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "title": "Occurred At"
+                            },
+                            "created_at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "title": "Created At"
+                            }
+                          },
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "product_id",
+                            "quantity",
+                            "transaction_type",
+                            "occurred_at",
+                            "created_at"
+                          ],
+                          "title": "InventoryTransactionRead",
+                          "description": "Schema for returning a stock movement record."
+                        }
+                      }
+                    },
+                    "type": "object",
+                    "required": [
+                      "product",
+                      "transaction"
+                    ],
+                    "title": "InventoryReceiveRead",
+                    "description": "Product and ledger result of receiving stock from a scanned code."
+                  }
+                }
+              },
+              "type": "object",
+              "required": [
+                "message",
+                "data"
+              ],
+              "title": "DataResponse[InventoryReceiveRead]"
             }
           }
         }
@@ -11780,25 +14368,7 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {
-      "multipart/form-data": {
-        "schema_name": "Body_upload_product_image_route_inventory_products__product_id__image_post",
-        "definition": {
-          "properties": {
-            "file": {
-              "type": "string",
-              "contentMediaType": "application/octet-stream",
-              "title": "File"
-            }
-          },
-          "type": "object",
-          "required": [
-            "file"
-          ],
-          "title": "Body_upload_product_image_route_inventory_products__product_id__image_post"
-        }
-      }
-    },
+    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -17498,6 +20068,34 @@
                         "format": "date-time",
                         "title": "Updated At"
                       },
+                      "idempotency_key": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Idempotency Key"
+                      },
+                      "offline_sync": {
+                        "type": "boolean",
+                        "title": "Offline Sync",
+                        "default": false
+                      },
+                      "client_created_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Client Created At"
+                      },
                       "items": {
                         "items": {
                           "schema_name": "SaleItemRead",
@@ -18463,6 +21061,34 @@
                         "type": "string",
                         "format": "date-time",
                         "title": "Updated At"
+                      },
+                      "idempotency_key": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Idempotency Key"
+                      },
+                      "offline_sync": {
+                        "type": "boolean",
+                        "title": "Offline Sync",
+                        "default": false
+                      },
+                      "client_created_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Client Created At"
                       },
                       "items": {
                         "items": {
@@ -20447,6 +23073,21 @@
                       ],
                       "title": "Discount Amount",
                       "default": "0.00"
+                    },
+                    "unit_price": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0.0
+                        },
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Unit Price"
                     }
                   },
                   "type": "object",
@@ -20568,6 +23209,38 @@
                   "type": "null"
                 }
               ]
+            },
+            "idempotency_key": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "pattern": "^[A-Za-z0-9._:-]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency Key",
+              "description": "Client-generated unique key. Reuse the same key when retrying the same sale."
+            },
+            "offline_sync": {
+              "type": "boolean",
+              "title": "Offline Sync",
+              "default": false
+            },
+            "client_created_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Client Created At"
             }
           },
           "type": "object",
@@ -20713,6 +23386,515 @@
                         "type": "string",
                         "format": "date-time",
                         "title": "Updated At"
+                      },
+                      "idempotency_key": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Idempotency Key"
+                      },
+                      "offline_sync": {
+                        "type": "boolean",
+                        "title": "Offline Sync",
+                        "default": false
+                      },
+                      "client_created_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Client Created At"
+                      },
+                      "items": {
+                        "items": {
+                          "schema_name": "SaleItemRead",
+                          "definition": {
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "title": "Id"
+                              },
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "title": "Product Id"
+                              },
+                              "product_name": {
+                                "type": "string",
+                                "title": "Product Name"
+                              },
+                              "sku": {
+                                "type": "string",
+                                "title": "Sku"
+                              },
+                              "quantity": {
+                                "type": "integer",
+                                "title": "Quantity"
+                              },
+                              "unit_price": {
+                                "type": "string",
+                                "title": "Unit Price"
+                              },
+                              "cost_price": {
+                                "type": "string",
+                                "title": "Cost Price"
+                              },
+                              "discount_amount": {
+                                "type": "string",
+                                "title": "Discount Amount"
+                              },
+                              "line_total": {
+                                "type": "string",
+                                "title": "Line Total"
+                              }
+                            },
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "product_id",
+                              "product_name",
+                              "sku",
+                              "quantity",
+                              "unit_price",
+                              "cost_price",
+                              "discount_amount",
+                              "line_total"
+                            ],
+                            "title": "SaleItemRead",
+                            "description": "Schema for returning a snapshotted sale line item."
+                          }
+                        },
+                        "type": "array",
+                        "title": "Items"
+                      },
+                      "tags": {
+                        "items": {
+                          "schema_name": "SaleTagRead",
+                          "definition": {
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "title": "Name"
+                              },
+                              "description": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "title": "Description"
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "title": "Id"
+                              },
+                              "created_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "title": "Created At"
+                              },
+                              "updated_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "title": "Updated At"
+                              }
+                            },
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "id",
+                              "created_at",
+                              "updated_at"
+                            ],
+                            "title": "SaleTagRead",
+                            "description": "Schema for returning a sale tag."
+                          }
+                        },
+                        "type": "array",
+                        "title": "Tags"
+                      },
+                      "delivery": {
+                        "anyOf": [
+                          {
+                            "schema_name": "DeliveryRead",
+                            "definition": {
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "title": "Id"
+                                },
+                                "sale_id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "title": "Sale Id"
+                                },
+                                "tracking_number": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "title": "Tracking Number"
+                                },
+                                "carrier": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "title": "Carrier"
+                                },
+                                "status": {
+                                  "schema_name": "DeliveryStatus",
+                                  "definition": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending",
+                                      "packed",
+                                      "shipped",
+                                      "in_transit",
+                                      "delivered",
+                                      "failed",
+                                      "returned"
+                                    ],
+                                    "title": "DeliveryStatus",
+                                    "description": "Fulfillment and shipping status for a sale."
+                                  }
+                                },
+                                "recipient_name": {
+                                  "type": "string",
+                                  "title": "Recipient Name"
+                                },
+                                "recipient_phone": {
+                                  "type": "string",
+                                  "title": "Recipient Phone"
+                                },
+                                "address_line": {
+                                  "type": "string",
+                                  "title": "Address Line"
+                                },
+                                "city": {
+                                  "type": "string",
+                                  "title": "City"
+                                },
+                                "state": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "title": "State"
+                                },
+                                "postal_code": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "title": "Postal Code"
+                                },
+                                "country": {
+                                  "type": "string",
+                                  "title": "Country"
+                                },
+                                "delivery_notes": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "title": "Delivery Notes"
+                                },
+                                "shipped_at": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "title": "Shipped At"
+                                },
+                                "delivered_at": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "title": "Delivered At"
+                                },
+                                "created_at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "title": "Created At"
+                                },
+                                "updated_at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "title": "Updated At"
+                                }
+                              },
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "sale_id",
+                                "tracking_number",
+                                "carrier",
+                                "status",
+                                "recipient_name",
+                                "recipient_phone",
+                                "address_line",
+                                "city",
+                                "state",
+                                "postal_code",
+                                "country",
+                                "delivery_notes",
+                                "shipped_at",
+                                "delivered_at",
+                                "created_at",
+                                "updated_at"
+                              ],
+                              "title": "DeliveryRead",
+                              "description": "Schema for returning delivery and tracking details."
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "receipt_number",
+                      "channel",
+                      "status",
+                      "customer_id",
+                      "cashier_id",
+                      "subtotal",
+                      "discount_amount",
+                      "tax_amount",
+                      "total_amount",
+                      "payment_method",
+                      "amount_paid",
+                      "change_given",
+                      "notes",
+                      "created_at",
+                      "updated_at"
+                    ],
+                    "title": "SaleRead",
+                    "description": "Schema for returning a sale receipt with its items and tags."
+                  }
+                }
+              },
+              "type": "object",
+              "required": [
+                "message",
+                "data"
+              ],
+              "title": "DataResponse[SaleRead]"
+            }
+          }
+        }
+      },
+      "200": {
+        "description": "Previously synchronized sale returned for an idempotent retry.",
+        "content": {
+          "application/json": {
+            "schema_name": "DataResponse_SaleRead_",
+            "definition": {
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "title": "Message"
+                },
+                "data": {
+                  "schema_name": "SaleRead",
+                  "definition": {
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Id"
+                      },
+                      "receipt_number": {
+                        "type": "string",
+                        "title": "Receipt Number"
+                      },
+                      "channel": {
+                        "schema_name": "SaleChannel",
+                        "definition": {
+                          "type": "string",
+                          "enum": [
+                            "pos",
+                            "ecommerce"
+                          ],
+                          "title": "SaleChannel",
+                          "description": "Sales channel where the order originated."
+                        }
+                      },
+                      "status": {
+                        "schema_name": "SaleStatus",
+                        "definition": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "completed",
+                            "cancelled",
+                            "refunded"
+                          ],
+                          "title": "SaleStatus",
+                          "description": "Lifecycle status of a sale."
+                        }
+                      },
+                      "customer_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Customer Id"
+                      },
+                      "cashier_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Cashier Id"
+                      },
+                      "subtotal": {
+                        "type": "string",
+                        "title": "Subtotal"
+                      },
+                      "discount_amount": {
+                        "type": "string",
+                        "title": "Discount Amount"
+                      },
+                      "tax_amount": {
+                        "type": "string",
+                        "title": "Tax Amount"
+                      },
+                      "total_amount": {
+                        "type": "string",
+                        "title": "Total Amount"
+                      },
+                      "payment_method": {
+                        "schema_name": "PaymentMethod",
+                        "definition": {
+                          "type": "string",
+                          "enum": [
+                            "cash",
+                            "card",
+                            "mobile_money",
+                            "bank_transfer"
+                          ],
+                          "title": "PaymentMethod",
+                          "description": "Accepted payment tender methods."
+                        }
+                      },
+                      "amount_paid": {
+                        "type": "string",
+                        "title": "Amount Paid"
+                      },
+                      "change_given": {
+                        "type": "string",
+                        "title": "Change Given"
+                      },
+                      "notes": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Notes"
+                      },
+                      "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Created At"
+                      },
+                      "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Updated At"
+                      },
+                      "idempotency_key": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Idempotency Key"
+                      },
+                      "offline_sync": {
+                        "type": "boolean",
+                        "title": "Offline Sync",
+                        "default": false
+                      },
+                      "client_created_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Client Created At"
                       },
                       "items": {
                         "items": {
@@ -21378,6 +24560,34 @@
                                 "format": "date-time",
                                 "title": "Updated At"
                               },
+                              "idempotency_key": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "title": "Idempotency Key"
+                              },
+                              "offline_sync": {
+                                "type": "boolean",
+                                "title": "Offline Sync",
+                                "default": false
+                              },
+                              "client_created_at": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "title": "Client Created At"
+                              },
                               "items": {
                                 "items": {
                                   "schema_name": "SaleItemRead",
@@ -21964,6 +25174,34 @@
                         "format": "date-time",
                         "title": "Updated At"
                       },
+                      "idempotency_key": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Idempotency Key"
+                      },
+                      "offline_sync": {
+                        "type": "boolean",
+                        "title": "Offline Sync",
+                        "default": false
+                      },
+                      "client_created_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Client Created At"
+                      },
                       "items": {
                         "items": {
                           "schema_name": "SaleItemRead",
@@ -22546,6 +25784,34 @@
                         "type": "string",
                         "format": "date-time",
                         "title": "Updated At"
+                      },
+                      "idempotency_key": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Idempotency Key"
+                      },
+                      "offline_sync": {
+                        "type": "boolean",
+                        "title": "Offline Sync",
+                        "default": false
+                      },
+                      "client_created_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Client Created At"
                       },
                       "items": {
                         "items": {

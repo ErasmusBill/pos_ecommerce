@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
@@ -28,8 +28,29 @@ from payments.services import (
     verify_paystack_payment,
 )
 from tenancy.dependencies import require_tenant_context
+from tenancy.models import Tenant
+from users.authorization import is_superadmin
+from users.dependencies import CurrentUserDep
+from users.schema import UserRead
+from audit.service import new_audit_log
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+async def require_paystack_settings_scope(
+    request: Request,
+    current_user: CurrentUserDep,
+) -> UserRead:
+    if is_superadmin(current_user):
+        if not current_user.is_email_verified:
+            raise HTTPException(status_code=403, detail="A verified superadmin account is required")
+        return current_user
+    from common.utils import decode_jwt_token
+    token = request.headers.get("authorization", "").removeprefix("Bearer ")
+    payload = decode_jwt_token(token, expected_type="access")
+    if str(payload.get("tenant_id")) != str(getattr(request.state, "tenant_id", None)):
+        raise HTTPException(status_code=403, detail="Only superadmins may configure another tenant")
+    return current_user
 
 router = APIRouter(
     prefix="/payments",
@@ -42,6 +63,7 @@ paystack_webhook_router = APIRouter(prefix="/payments", tags=["payments"])
 @router.get(
     "/paystack/settings",
     response_model=TenantPaystackSettingsRead,
+    dependencies=[Depends(require_paystack_settings_scope)],
 )
 async def get_paystack_settings_route(session: SessionDep) -> TenantPaystackSettingsRead:
     config = await session.scalar(select(TenantPaystackSettings))
@@ -58,10 +80,13 @@ async def get_paystack_settings_route(session: SessionDep) -> TenantPaystackSett
 @router.put(
     "/paystack/settings",
     response_model=TenantPaystackSettingsRead,
+    dependencies=[Depends(require_paystack_settings_scope)],
 )
 async def update_paystack_settings_route(
     data: TenantPaystackSettingsUpdate,
     session: SessionDep,
+    request: Request,
+    admin: Annotated[UserRead, Depends(require_paystack_settings_scope)],
 ) -> TenantPaystackSettingsRead:
     config = await session.scalar(select(TenantPaystackSettings))
     if config is None:
@@ -87,6 +112,17 @@ async def update_paystack_settings_route(
             )
         config.is_active = True
     try:
+        tenant_id = getattr(request.state, "tenant_id", None)
+        tenant = await session.get(Tenant, tenant_id) if tenant_id else None
+        session.add(new_audit_log(
+            actor=admin,
+            action="paystack.settings.updated",
+            target_type="paystack_settings",
+            target_id=str(config.id) if config.id else None,
+            tenant_id=tenant_id,
+            tenant_name=tenant.name if tenant else None,
+            metadata={"configured": True, "currency": config.currency},
+        ))
         await session.commit()
         await session.refresh(config)
     except Exception:
@@ -103,6 +139,7 @@ async def update_paystack_settings_route(
 @router.post(
     "/initiate",
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit())],
     response_model=PaymentTransactionEnvelope,
 )
 async def initiate_payment_route(data: PaymentInitiateRequest, session: SessionDep) -> CustomResponse:

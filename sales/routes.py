@@ -137,6 +137,7 @@ async def get_sales_dashboard_route(
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(rate_limit())],
     response_model=DataResponse[SaleRead],
+    responses={200: {"model": DataResponse[SaleRead], "description": "Previously synchronized sale returned for an idempotent retry."}},
 )
 async def create_sale_route(data: SaleCreate, session: SessionDep, cache: CacheDep) -> CustomResponse:
     return await create_sale(session, data, cache)

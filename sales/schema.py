@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from sales.models import DeliveryStatus, PaymentMethod, SaleChannel, SaleStatus, ShiftStatus
 
@@ -34,6 +34,7 @@ class SaleItemCreate(BaseModel):
     product_id: uuid.UUID
     quantity: int = Field(gt=0)
     discount_amount: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=10, decimal_places=2)
+    unit_price: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
 
 
 class SaleItemRead(BaseModel):
@@ -122,6 +123,30 @@ class SaleCreate(BaseModel):
     items: list[SaleItemCreate] = Field(min_length=1)
     tag_ids: list[uuid.UUID] = Field(default_factory=list)
     delivery: DeliveryCreate | None = None
+    idempotency_key: str | None = Field(
+        default=None,
+        min_length=16,
+        max_length=128,
+        pattern=r"^[A-Za-z0-9._:-]+$",
+        description="Client-generated unique key. Reuse the same key when retrying the same sale.",
+    )
+    offline_sync: bool = False
+    client_created_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_offline_sync(self) -> "SaleCreate":
+        if self.offline_sync:
+            if self.channel != SaleChannel.POS:
+                raise ValueError("Offline sync is supported for POS sales only")
+            if self.idempotency_key is None or self.client_created_at is None:
+                raise ValueError("Offline POS sales require idempotency_key and client_created_at")
+            if self.client_created_at.tzinfo is None:
+                raise ValueError("client_created_at must include a timezone")
+            if any(item.unit_price is None for item in self.items):
+                raise ValueError("Offline POS sales require each item's cached unit_price")
+        elif self.client_created_at is not None or any(item.unit_price is not None for item in self.items):
+            raise ValueError("Client timestamps and prices are accepted only for offline POS sync")
+        return self
 
 
 class SaleStatusUpdate(BaseModel):
@@ -151,6 +176,9 @@ class SaleRead(BaseModel):
     notes: str | None
     created_at: datetime
     updated_at: datetime
+    idempotency_key: str | None = None
+    offline_sync: bool = False
+    client_created_at: datetime | None = None
     items: list[SaleItemRead] = Field(default_factory=list)
     tags: list[SaleTagRead] = Field(default_factory=list)
     delivery: DeliveryRead | None = None

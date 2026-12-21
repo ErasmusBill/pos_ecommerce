@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 
 class PermissionBase(BaseModel):
@@ -72,7 +72,7 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    """Schema for registering a user; activation is reserved for superusers."""
+    """Schema for registering a user; activation is reserved for superadmins."""
 
     password: str = Field(min_length=8)
     is_active: bool | None = Field(
@@ -87,6 +87,22 @@ class UserUpdate(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
     email: EmailStr | None = None
+    is_active: bool | None = None
+
+    @field_validator("first_name", "last_name", "email")
+    @classmethod
+    def reject_empty_text(cls, value):
+        if value is not None and not str(value).strip():
+            raise ValueError("User fields cannot be blank")
+        return value
+
+    @model_validator(mode="after")
+    def validate_patch(self) -> "UserUpdate":
+        if not self.model_fields_set:
+            raise ValueError("At least one user field must be provided")
+        if any(getattr(self, name) is None for name in self.model_fields_set):
+            raise ValueError("User fields cannot be set to null")
+        return self
 
 
 class UserStatusUpdate(BaseModel):

@@ -1,13 +1,14 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from dbconfig.db import get_session
-from tenancy.models import Tenant, TenantMembership
+from audit.service import new_audit_log
+from tenancy.models import Tenant, TenantMembership, TenantMemberRole
 from tenancy.schema import (
     TenantCreate,
     TenantMembershipCreate,
@@ -15,8 +16,10 @@ from tenancy.schema import (
     TenantMembershipUpdate,
     TenantRead,
     TenantStorefrontRead,
+    TenantStorefrontSettingsUpdate,
     TenantUpdate,
 )
+from tenancy.dependencies import require_tenant_context
 from users.dependencies import require_superuser
 from users.schema import UserRead
 from users.selectors import get_user_by_id
@@ -50,7 +53,7 @@ async def resolve_tenant_storefront_route(
 async def create_tenant_route(
     data: TenantCreate,
     session: SessionDep,
-    _: PlatformAdminDep,
+    admin: PlatformAdminDep,
 ) -> TenantRead:
     if await session.scalar(select(Tenant.id).where(Tenant.slug == data.slug)):
         raise HTTPException(
@@ -61,6 +64,11 @@ async def create_tenant_route(
     tenant = Tenant(name=data.name.strip(), slug=data.slug)
     session.add(tenant)
     try:
+        session.add(new_audit_log(
+            actor=admin, action="tenant.created", target_type="tenant",
+            target_id=str(tenant.id), tenant_id=tenant.id, tenant_name=tenant.name,
+            metadata={"slug": tenant.slug},
+        ))
         await session.commit()
         await session.refresh(tenant)
     except Exception:
@@ -83,7 +91,7 @@ async def update_tenant_route(
     tenant_id: uuid.UUID,
     data: TenantUpdate,
     session: SessionDep,
-    _: PlatformAdminDep,
+    admin: PlatformAdminDep,
 ) -> TenantRead:
     tenant = await session.get(Tenant, tenant_id)
     if tenant is None:
@@ -103,9 +111,19 @@ async def update_tenant_route(
                 detail="A tenant with this slug already exists",
             )
 
+    old_active = tenant.is_active
     for field, value in updates.items():
         setattr(tenant, field, value)
     try:
+        if updates:
+            session.add(new_audit_log(
+                actor=admin,
+                action=("tenant.activated" if tenant.is_active else "tenant.deactivated")
+                if "is_active" in updates and old_active != tenant.is_active else "tenant.updated",
+                target_type="tenant", target_id=str(tenant.id),
+                tenant_id=tenant.id, tenant_name=tenant.name,
+                metadata={"fields": sorted(updates.keys()), "is_active": tenant.is_active},
+            ))
         await session.commit()
         await session.refresh(tenant)
     except IntegrityError as exc:
@@ -114,6 +132,39 @@ async def update_tenant_route(
             status_code=status.HTTP_409_CONFLICT,
             detail="A tenant with this slug already exists",
         ) from exc
+    except Exception:
+        await session.rollback()
+        raise
+    return TenantRead.model_validate(tenant)
+
+
+@router.patch(
+    "/{tenant_id}/storefront",
+    response_model=TenantRead,
+    dependencies=[Depends(require_tenant_context)],
+)
+async def update_tenant_storefront_settings_route(
+    tenant_id: uuid.UUID,
+    data: TenantStorefrontSettingsUpdate,
+    request: Request,
+    session: SessionDep,
+) -> TenantRead:
+    """Persist public storefront appearance and currency for a tenant."""
+    if getattr(request.state, "tenant_id", None) != tenant_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only update the selected tenant's storefront settings",
+        )
+
+    tenant = await session.get(Tenant, tenant_id)
+    if tenant is None or not tenant.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found")
+
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(tenant, field, value)
+    try:
+        await session.commit()
+        await session.refresh(tenant)
     except Exception:
         await session.rollback()
         raise
@@ -129,7 +180,7 @@ async def add_tenant_member_route(
     tenant_id: uuid.UUID,
     data: TenantMembershipCreate,
     session: SessionDep,
-    _: PlatformAdminDep,
+    admin: PlatformAdminDep,
 ) -> TenantMembershipRead:
     tenant = await session.get(Tenant, tenant_id)
     if tenant is None:
@@ -156,6 +207,12 @@ async def add_tenant_member_route(
     )
     session.add(membership)
     try:
+        if data.role == TenantMemberRole.OWNER:
+            session.add(new_audit_log(
+                actor=admin, action="tenant.owner.assigned", target_type="user",
+                target_id=str(data.user_id), tenant_id=tenant.id, tenant_name=tenant.name,
+                metadata={"role": "owner"},
+            ))
         await session.commit()
         await session.refresh(membership)
     except Exception:
@@ -191,7 +248,7 @@ async def update_tenant_member_route(
     user_id: uuid.UUID,
     data: TenantMembershipUpdate,
     session: SessionDep,
-    _: PlatformAdminDep,
+    admin: PlatformAdminDep,
 ) -> TenantMembershipRead:
     membership = await session.scalar(
         select(TenantMembership).where(
@@ -201,9 +258,25 @@ async def update_tenant_member_route(
     )
     if membership is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant membership not found")
-    for field, value in data.model_dump(exclude_unset=True).items():
+    old_role = membership.role
+    updates = data.model_dump(exclude_unset=True)
+    for field, value in updates.items():
         setattr(membership, field, value)
     try:
+        owner_membership_touched = (
+            old_role == TenantMemberRole.OWNER
+            or membership.role == TenantMemberRole.OWNER
+        ) and bool(updates)
+        if owner_membership_touched:
+            tenant = await session.get(Tenant, tenant_id)
+            assigned = membership.role == TenantMemberRole.OWNER and membership.is_active
+            session.add(new_audit_log(
+                actor=admin,
+                action="tenant.owner.assigned" if assigned else "tenant.owner.removed",
+                target_type="user", target_id=str(user_id), tenant_id=tenant_id,
+                tenant_name=tenant.name if tenant else None,
+                metadata={"role": membership.role.value, "is_active": membership.is_active},
+            ))
         await session.commit()
         await session.refresh(membership)
     except Exception:
@@ -217,7 +290,7 @@ async def remove_tenant_member_route(
     tenant_id: uuid.UUID,
     user_id: uuid.UUID,
     session: SessionDep,
-    _: PlatformAdminDep,
+    admin: PlatformAdminDep,
 ) -> None:
     membership = await session.scalar(
         select(TenantMembership).where(
@@ -227,5 +300,12 @@ async def remove_tenant_member_route(
     )
     if membership is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant membership not found")
+    if membership.role == TenantMemberRole.OWNER:
+        tenant = await session.get(Tenant, tenant_id)
+        session.add(new_audit_log(
+            actor=admin, action="tenant.owner.removed", target_type="user",
+            target_id=str(user_id), tenant_id=tenant_id,
+            tenant_name=tenant.name if tenant else None, metadata={"role": "owner"},
+        ))
     await session.delete(membership)
     await session.commit()

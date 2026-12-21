@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from inventory.models import TransactionType
 
@@ -112,6 +112,21 @@ class InventoryTransactionCreate(BaseModel):
     transaction_type: TransactionType
 
 
+class InventoryReceiveCreate(BaseModel):
+    """Receive stock by scanning a product once and entering the unit count."""
+
+    code: str = Field(min_length=1, max_length=128)
+    quantity: int = Field(ge=1, le=1_000_000)
+
+    @field_validator("code")
+    @classmethod
+    def normalize_code(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("A barcode or SKU is required")
+        return normalized
+
+
 class InventoryTransactionRead(BaseModel):
     """Schema for returning a stock movement record."""
 
@@ -123,6 +138,13 @@ class InventoryTransactionRead(BaseModel):
     transaction_type: TransactionType
     occurred_at: datetime
     created_at: datetime
+
+
+class InventoryReceiveRead(BaseModel):
+    """Product and ledger result of receiving stock from a scanned code."""
+
+    product: ProductRead
+    transaction: InventoryTransactionRead
 
 
 class AuditStockCreate(BaseModel):
