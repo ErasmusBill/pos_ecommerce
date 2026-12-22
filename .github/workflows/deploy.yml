@@ -29,7 +29,7 @@ jobs:
           SUPERADMIN_EMAIL: ${{ secrets.SUPERADMIN_EMAIL || '' }}
           SUPERADMIN_PASSWORD: ${{ secrets.SUPERADMIN_PASSWORD || '' }}
         with:
-          host: ${{ secrets.VPS_HOST || 'jobportal.sbpafrica.group' }}
+          host: ${{ secrets.VPS_HOST || '187.7.19.226' }}
           port: ${{ secrets.VPS_PORT || 22 }}
           username: ${{ secrets.VPS_USERNAME || secrets.SSH_USERNAME || secrets.USERNAME }}
           password: ${{ secrets.VPS_PASSWORD || secrets.SSH_PASSWORD || secrets.PASSWORD }}
@@ -66,18 +66,19 @@ jobs:
 
             # Install/refresh Nginx site config (without overwriting Certbot SSL blocks)
             if command -v nginx >/dev/null 2>&1; then
-              NGINX_CONF="/etc/nginx/sites-available/vendora.sbpafrica.group.conf"
+              run_sudo rm -f /etc/nginx/sites-enabled/vendora.sbpafrica.group.conf
+              NGINX_CONF="/etc/nginx/sites-available/vend.sbpafrica.group.conf"
               if [ ! -f "$NGINX_CONF" ] || ! grep -q "managed by Certbot" "$NGINX_CONF"; then
-                run_sudo cp nginx/vendora.sbpafrica.group.conf "$NGINX_CONF"
-                run_sudo ln -sf "$NGINX_CONF" /etc/nginx/sites-enabled/vendora.sbpafrica.group.conf
+                run_sudo cp nginx/vend.sbpafrica.group.conf "$NGINX_CONF"
+                run_sudo ln -sf "$NGINX_CONF" /etc/nginx/sites-enabled/vend.sbpafrica.group.conf
                 run_sudo nginx -t
                 run_sudo systemctl reload nginx
               fi
 
               # Provision SSL automatically once DNS resolves to this VPS (non-blocking if DNS is not ready)
-              if command -v certbot >/dev/null 2>&1 && [ ! -f /etc/letsencrypt/live/vendora.sbpafrica.group/fullchain.pem ]; then
-                run_sudo certbot --nginx -d vendora.sbpafrica.group --non-interactive --agree-tos --register-unsafely-without-email --redirect \
-                  || echo "Certbot skipped: add an A record for vendora.sbpafrica.group pointing to this VPS, then re-run deploy."
+              if command -v certbot >/dev/null 2>&1 && [ ! -f /etc/letsencrypt/live/vend.sbpafrica.group/fullchain.pem ]; then
+                run_sudo certbot --nginx -d vend.sbpafrica.group --non-interactive --agree-tos --register-unsafely-without-email --redirect \
+                  || echo "Certbot skipped: add an A record for vend.sbpafrica.group pointing to 187.7.19.226, then re-run deploy."
               fi
             fi
 
