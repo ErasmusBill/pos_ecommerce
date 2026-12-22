@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from tenancy.models import TenantMemberRole
+from tenancy.models import TenantMemberRole, TenantRequestStatus
 
 
 def _normalize_tenant_name(value: str) -> str:
@@ -366,3 +366,104 @@ class TenantMembershipRead(BaseModel):
     role: TenantMemberRole
     is_active: bool
     created_at: datetime
+
+
+class TenantRequestCreate(BaseModel):
+    shop_name: str = Field(min_length=1, max_length=120)
+    requested_slug: str = Field(min_length=2, max_length=80)
+    message: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("shop_name")
+    @classmethod
+    def normalize_shop_name(cls, value: str) -> str:
+        return _normalize_tenant_name(value)
+
+    @field_validator("requested_slug")
+    @classmethod
+    def validate_requested_slug(cls, value: str) -> str:
+        return _normalize_tenant_slug(value)
+
+    @field_validator("message", mode="before")
+    @classmethod
+    def normalize_message(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class TenantRequestRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    user_id: uuid.UUID
+    user_name: str
+    user_email: str
+    shop_name: str
+    requested_slug: str
+    message: str | None = None
+    status: TenantRequestStatus
+    admin_note: str | None = None
+    reviewed_by_id: uuid.UUID | None = None
+    reviewed_at: datetime | None = None
+    tenant_id: uuid.UUID | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AdminTenantCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    slug: str = Field(min_length=2, max_length=80)
+    owner_user_id: uuid.UUID
+
+    @field_validator("name")
+    @classmethod
+    def normalize_name(cls, value: str) -> str:
+        return _normalize_tenant_name(value)
+
+    @field_validator("slug")
+    @classmethod
+    def validate_slug(cls, value: str) -> str:
+        return _normalize_tenant_slug(value)
+
+
+class TenantRequestApprove(BaseModel):
+    tenant_name: str = Field(min_length=1, max_length=120)
+    tenant_slug: str = Field(min_length=2, max_length=80)
+    owner_user_id: uuid.UUID
+
+    @field_validator("tenant_name")
+    @classmethod
+    def normalize_tenant_name(cls, value: str) -> str:
+        return _normalize_tenant_name(value)
+
+    @field_validator("tenant_slug")
+    @classmethod
+    def validate_tenant_slug(cls, value: str) -> str:
+        return _normalize_tenant_slug(value)
+
+
+class TenantRequestReject(BaseModel):
+    admin_note: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("admin_note", mode="before")
+    @classmethod
+    def normalize_admin_note(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class TenantRequestApproveResponse(BaseModel):
+    request: TenantRequestRead
+    tenant: TenantRead
+
+
+class TenantOwnerAssign(BaseModel):
+    user_id: uuid.UUID
+
+
+class TenantOwnerTransferResponse(BaseModel):
+    tenant: TenantRead
+    owner: TenantMembershipRead

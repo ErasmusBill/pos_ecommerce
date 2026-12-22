@@ -8,19 +8,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from dbconfig.db import get_session
 from audit.service import new_audit_log
-from tenancy.models import Tenant, TenantMembership, TenantMemberRole
+from common.rate_limit import rate_limit
+from tenancy.models import (
+    Tenant,
+    TenantMembership,
+    TenantMemberRole,
+    TenantRequest,
+    TenantRequestStatus,
+)
 from tenancy.schema import (
     TenantCreate,
     TenantMembershipCreate,
     TenantMembershipRead,
     TenantMembershipUpdate,
     TenantRead,
+    TenantRequestCreate,
+    TenantRequestRead,
     TenantStorefrontRead,
     TenantStorefrontSettingsUpdate,
     TenantUpdate,
 )
 from tenancy.dependencies import require_tenant_context
-from users.dependencies import require_superuser
+from users.dependencies import CurrentUserDep, require_superuser
 from users.schema import UserRead
 from users.selectors import get_user_by_id
 
@@ -47,6 +56,56 @@ async def resolve_tenant_storefront_route(
             detail="Tenant storefront not found",
         )
     return TenantStorefrontRead.model_validate(tenant)
+
+
+@router.post(
+    "/requests",
+    response_model=TenantRequestRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit(max_requests=10, window_seconds=60))],
+)
+async def submit_tenant_request_route(
+    data: TenantRequestCreate,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> TenantRequestRead:
+    """Submit a shop creation request for platform superadmin review."""
+    if await session.scalar(select(Tenant.id).where(Tenant.slug == data.requested_slug)):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A tenant with this slug already exists",
+        )
+    duplicate_pending = await session.scalar(
+        select(TenantRequest.id).where(
+            TenantRequest.user_id == current_user.id,
+            TenantRequest.requested_slug == data.requested_slug,
+            TenantRequest.status == TenantRequestStatus.PENDING,
+        )
+    )
+    if duplicate_pending is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You already have a pending request for this slug",
+        )
+
+    user_name = f"{current_user.first_name} {current_user.last_name}".strip()
+    tenant_request = TenantRequest(
+        user_id=current_user.id,
+        user_name=user_name or current_user.email,
+        user_email=current_user.email,
+        shop_name=data.shop_name,
+        requested_slug=data.requested_slug,
+        message=data.message,
+        status=TenantRequestStatus.PENDING,
+    )
+    session.add(tenant_request)
+    try:
+        await session.commit()
+        await session.refresh(tenant_request)
+    except Exception:
+        await session.rollback()
+        raise
+    return TenantRequestRead.model_validate(tenant_request)
 
 
 @router.post("", response_model=TenantRead, status_code=status.HTTP_201_CREATED)

@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from enum import Enum
 
 from sqlalchemy import UniqueConstraint
@@ -12,6 +13,12 @@ class TenantMemberRole(str, Enum):
     ADMIN = "admin"
     STAFF = "staff"
     CUSTOMER = "customer"
+
+
+class TenantRequestStatus(str, Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
 
 
 class Tenant(BaseDBModel, table=True):
@@ -68,3 +75,21 @@ class TenantMembership(BaseDBModel, table=True):
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
     role: TenantMemberRole = Field(default=TenantMemberRole.STAFF)
     is_active: bool = Field(default=True)
+
+
+class TenantRequest(BaseDBModel, table=True):
+    """User-submitted request to create and own a new shop/tenant."""
+
+    __tablename__ = "tenant_requests"
+
+    user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
+    user_name: str = Field(max_length=255)
+    user_email: str = Field(max_length=255)
+    shop_name: str = Field(max_length=120)
+    requested_slug: str = Field(index=True, max_length=80)
+    message: str | None = Field(default=None, max_length=1000)
+    status: TenantRequestStatus = Field(default=TenantRequestStatus.PENDING, index=True)
+    admin_note: str | None = Field(default=None, max_length=1000)
+    reviewed_by_id: uuid.UUID | None = Field(default=None, foreign_key="users.id")
+    reviewed_at: datetime | None = None
+    tenant_id: uuid.UUID | None = Field(default=None, foreign_key="tenants.id", index=True)

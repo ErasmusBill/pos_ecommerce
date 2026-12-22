@@ -1331,6 +1331,319 @@
         }
       }
     },
+    "/admin/tenant-requests": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "List Tenant Requests Route",
+        "description": "List shop creation requests with optional status filtering.",
+        "operationId": "list_tenant_requests_route_admin_tenant_requests_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TenantRequestStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-indexed)",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-indexed)"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Number of items per page",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "Number of items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_TenantRequestRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/tenants": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Create Tenant Route",
+        "description": "Create a tenant and assign its initial active owner in one transaction.",
+        "operationId": "admin_create_tenant_route_admin_tenants_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTenantCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/admin/tenant-requests/{request_id}/approve": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Approve Tenant Request Route",
+        "description": "Approve a pending shop request, create its tenant, and assign its owner atomically.",
+        "operationId": "approve_tenant_request_route_admin_tenant_requests__request_id__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantRequestApprove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantRequestApproveResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/tenant-requests/{request_id}/reject": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Reject Tenant Request Route",
+        "description": "Reject a pending shop request.",
+        "operationId": "reject_tenant_request_route_admin_tenant_requests__request_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/TenantRequestReject"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantRequestRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/tenants/{tenant_id}/owner": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Transfer Tenant Owner Route",
+        "description": "Transfer tenant ownership atomically, demoting previous owners to admin.",
+        "operationId": "transfer_tenant_owner_route_admin_tenants__tenant_id__owner_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantOwnerAssign"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOwnerTransferResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tenants/resolve/{slug}": {
       "get": {
         "tags": [
@@ -1371,6 +1684,53 @@
             }
           }
         }
+      }
+    },
+    "/tenants/requests": {
+      "post": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Submit Tenant Request Route",
+        "description": "Submit a shop creation request for platform superadmin review.",
+        "operationId": "submit_tenant_request_route_tenants_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantRequestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantRequestRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/tenants": {
@@ -6230,6 +6590,34 @@
         "title": "AccountActivationConfirm",
         "description": "Schema for activating a user account with a token."
       },
+      "AdminTenantCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Slug"
+          },
+          "owner_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner User Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "slug",
+          "owner_user_id"
+        ],
+        "title": "AdminTenantCreate"
+      },
       "AuditLogRead": {
         "properties": {
           "id": {
@@ -9578,6 +9966,42 @@
         ],
         "title": "PaginatedResponse[StorefrontProductRead]"
       },
+      "PaginatedResponse_TenantRequestRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TenantRequestRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "pages"
+        ],
+        "title": "PaginatedResponse[TenantRequestRead]"
+      },
       "PaginatedResponse_UserRead_": {
         "properties": {
           "items": {
@@ -11422,6 +11846,36 @@
         "type": "object",
         "title": "TenantMembershipUpdate"
       },
+      "TenantOwnerAssign": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "TenantOwnerAssign"
+      },
+      "TenantOwnerTransferResponse": {
+        "properties": {
+          "tenant": {
+            "$ref": "#/components/schemas/TenantRead"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/TenantMembershipRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant",
+          "owner"
+        ],
+        "title": "TenantOwnerTransferResponse"
+      },
       "TenantPaystackSettingsRead": {
         "properties": {
           "configured": {
@@ -11899,6 +12353,225 @@
           "updated_at"
         ],
         "title": "TenantRead"
+      },
+      "TenantRequestApprove": {
+        "properties": {
+          "tenant_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Tenant Name"
+          },
+          "tenant_slug": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Tenant Slug"
+          },
+          "owner_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner User Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_name",
+          "tenant_slug",
+          "owner_user_id"
+        ],
+        "title": "TenantRequestApprove"
+      },
+      "TenantRequestApproveResponse": {
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/TenantRequestRead"
+          },
+          "tenant": {
+            "$ref": "#/components/schemas/TenantRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request",
+          "tenant"
+        ],
+        "title": "TenantRequestApproveResponse"
+      },
+      "TenantRequestCreate": {
+        "properties": {
+          "shop_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Shop Name"
+          },
+          "requested_slug": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Requested Slug"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shop_name",
+          "requested_slug"
+        ],
+        "title": "TenantRequestCreate"
+      },
+      "TenantRequestRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "user_name": {
+            "type": "string",
+            "title": "User Name"
+          },
+          "user_email": {
+            "type": "string",
+            "title": "User Email"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          },
+          "requested_slug": {
+            "type": "string",
+            "title": "Requested Slug"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TenantRequestStatus"
+          },
+          "admin_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Note"
+          },
+          "reviewed_by_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By Id"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "tenant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "user_name",
+          "user_email",
+          "shop_name",
+          "requested_slug",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TenantRequestRead"
+      },
+      "TenantRequestReject": {
+        "properties": {
+          "admin_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Note"
+          }
+        },
+        "type": "object",
+        "title": "TenantRequestReject"
+      },
+      "TenantRequestStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "approved",
+          "rejected"
+        ],
+        "title": "TenantRequestStatus"
       },
       "TenantStorefrontRead": {
         "properties": {

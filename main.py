@@ -18,6 +18,7 @@ from payments.routes import (
     router as payments_router,
 )
 from sales.routes import router as sales_router
+from tenancy.admin_routes import router as tenancy_admin_router
 from tenancy.routes import router as tenancy_router
 from users.routes import router as users_router
 
@@ -47,6 +48,7 @@ settings.MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=str(settings.MEDIA_ROOT)), name="media")
 app.include_router(users_router)
 app.include_router(admin_router)
+app.include_router(tenancy_admin_router)
 app.include_router(tenancy_router)
 app.include_router(inventory_router)
 app.include_router(discount_router)
