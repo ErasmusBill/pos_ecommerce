@@ -276,6 +276,47 @@
     }
   },
   {
+    "method": "GET",
+    "path": "/users/me/tenants",
+    "operationId": "get_my_tenants_route_users_me_tenants_get",
+    "tags": [
+      "users"
+    ],
+    "parameters": [],
+    "requestBody": {},
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "DataResponse_list_UserTenantMembershipRead__",
+            "definition": {
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "title": "Message"
+                },
+                "data": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserTenantMembershipRead"
+                  },
+                  "type": "array",
+                  "title": "Data"
+                }
+              },
+              "type": "object",
+              "required": [
+                "message",
+                "data"
+              ],
+              "title": "DataResponse[list[UserTenantMembershipRead]]"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
     "method": "POST",
     "path": "/users/permissions",
     "operationId": "create_permission_route_users_permissions_post",
@@ -1369,6 +1410,13 @@
                   },
                   "type": "array",
                   "title": "Roles"
+                },
+                "tenant_memberships": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserTenantMembershipRead"
+                  },
+                  "type": "array",
+                  "title": "Tenant Memberships"
                 }
               },
               "type": "object",
@@ -2475,6 +2523,16 @@
                 "is_active": {
                   "type": "boolean",
                   "title": "Is Active"
+                },
+                "membership_role": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TenantMemberRole"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "storefront_logo_url": {
                   "anyOf": [
@@ -3942,6 +4000,16 @@
                   "type": "boolean",
                   "title": "Is Active"
                 },
+                "membership_role": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TenantMemberRole"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "storefront_logo_url": {
                   "anyOf": [
                     {
@@ -4429,6 +4497,16 @@
                 "is_active": {
                   "type": "boolean",
                   "title": "Is Active"
+                },
+                "membership_role": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TenantMemberRole"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "storefront_logo_url": {
                   "anyOf": [
@@ -5349,6 +5427,16 @@
                 "is_active": {
                   "type": "boolean",
                   "title": "Is Active"
+                },
+                "membership_role": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TenantMemberRole"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "storefront_logo_url": {
                   "anyOf": [

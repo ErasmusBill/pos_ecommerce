@@ -109,6 +109,16 @@ class UserStatusUpdate(BaseModel):
     is_active: bool
 
 
+class UserTenantMembershipRead(BaseModel):
+    """Summary of an active tenant membership for a user."""
+
+    tenant_id: uuid.UUID
+    name: str
+    slug: str
+    role: str
+    is_active: bool
+
+
 class UserRead(UserBase):
     """Schema for returning a user without exposing hashed_password."""
 
@@ -122,6 +132,7 @@ class UserRead(UserBase):
     updated_at: datetime
     profile: ProfileRead | None = None
     roles: list[RoleRead] = Field(default_factory=list)
+    tenant_memberships: list[UserTenantMembershipRead] = Field(default_factory=list)
 
 
 class UserStatusResponse(BaseModel):
@@ -188,6 +199,8 @@ class TokenResponse(BaseModel):
     refresh_token: str
     token_type: str = "bearer"
     tenant_id: uuid.UUID | None = None
+    tenant_role: str | None = None
+    tenant_memberships: list[UserTenantMembershipRead] = Field(default_factory=list)
     user: UserRead
 
 

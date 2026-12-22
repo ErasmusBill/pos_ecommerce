@@ -202,6 +202,17 @@ async def approve_tenant_request_route(
                 metadata={"slug": tenant.slug, "owner_user_id": str(owner.id)},
             )
         )
+        session.add(
+            new_audit_log(
+                actor=admin,
+                action="tenant.owner.assigned",
+                target_type="user",
+                target_id=str(owner.id),
+                tenant_id=tenant.id,
+                tenant_name=tenant.name,
+                metadata={"role": "owner"},
+            )
+        )
         await session.commit()
         await session.refresh(tenant)
         await session.refresh(req)
@@ -312,6 +323,9 @@ async def transfer_tenant_owner_route(
         for prev_owner in existing_owners:
             prev_owner.role = TenantMemberRole.ADMIN
             prev_owner.updated_at = now
+        if existing_owners:
+            # Flush demotions before activating the new owner so the unique active owner index is satisfied.
+            await session.flush()
 
         target_membership = await session.scalar(
             select(TenantMembership).where(

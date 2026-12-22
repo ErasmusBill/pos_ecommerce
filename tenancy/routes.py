@@ -29,6 +29,7 @@ from tenancy.schema import (
     TenantUpdate,
 )
 from tenancy.dependencies import require_tenant_context
+from users.authorization import is_superadmin
 from users.dependencies import CurrentUserDep, require_superuser
 from users.schema import UserRead
 from users.selectors import get_user_by_id
@@ -139,10 +140,46 @@ async def create_tenant_route(
 @router.get("", response_model=list[TenantRead])
 async def list_tenants_route(
     session: SessionDep,
-    _: PlatformAdminDep,
+    current_user: CurrentUserDep,
 ) -> list[TenantRead]:
-    tenants = (await session.scalars(select(Tenant).order_by(Tenant.name))).all()
-    return [TenantRead.model_validate(tenant) for tenant in tenants]
+    """Return all tenants for superadmins, or active tenant memberships for signed-in users."""
+    user_memberships = (
+        await session.scalars(
+            select(TenantMembership).where(
+                TenantMembership.user_id == current_user.id,
+                TenantMembership.is_active.is_(True),
+            )
+        )
+    ).all()
+    role_by_tenant = {m.tenant_id: m.role for m in user_memberships}
+
+    if is_superadmin(current_user):
+        tenants = (await session.scalars(select(Tenant).order_by(Tenant.name))).all()
+        return [
+            TenantRead.model_validate(tenant).model_copy(
+                update={"membership_role": role_by_tenant.get(tenant.id)}
+            )
+            for tenant in tenants
+        ]
+
+    if not role_by_tenant:
+        return []
+    tenants = (
+        await session.scalars(
+            select(Tenant)
+            .where(
+                Tenant.id.in_(list(role_by_tenant.keys())),
+                Tenant.is_active.is_(True),
+            )
+            .order_by(Tenant.name)
+        )
+    ).all()
+    return [
+        TenantRead.model_validate(tenant).model_copy(
+            update={"membership_role": role_by_tenant[tenant.id]}
+        )
+        for tenant in tenants
+    ]
 
 
 @router.patch("/{tenant_id}", response_model=TenantRead)

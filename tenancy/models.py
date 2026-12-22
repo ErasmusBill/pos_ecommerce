@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from enum import Enum
 
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import Index, UniqueConstraint, text
 from sqlmodel import Field
 
 from common.models import BaseDBModel
@@ -69,6 +69,13 @@ class TenantMembership(BaseDBModel, table=True):
     __tablename__ = "tenant_memberships"
     __table_args__ = (
         UniqueConstraint("tenant_id", "user_id", name="uq_tenant_membership"),
+        Index(
+            "uq_tenant_single_active_owner",
+            "tenant_id",
+            unique=True,
+            sqlite_where=text("role = 'OWNER' AND is_active = 1"),
+            postgresql_where=text("role = 'OWNER' AND is_active IS TRUE"),
+        ),
     )
 
     tenant_id: uuid.UUID = Field(foreign_key="tenants.id", index=True)

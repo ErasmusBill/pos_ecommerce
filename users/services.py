@@ -44,8 +44,8 @@ from users.schema import (
     UserCreate,
     UserRead,
     UserStatusUpdate,
+    UserTenantMembershipRead,
     UserUpdate,
-    UserRead,
 )
 from users.selectors import (
     USERS_LIST_VERSION_KEY,
@@ -601,6 +601,34 @@ def access_blocklist_cache_key(jti: str) -> str:
     return f"auth:blocklist:{jti}"
 
 
+async def get_user_tenant_memberships(
+    session: AsyncSession, user_id: uuid.UUID
+) -> list[UserTenantMembershipRead]:
+    """Return active tenant memberships for a user across active tenants."""
+    rows = (
+        await session.execute(
+            select(TenantMembership, Tenant)
+            .join(Tenant, Tenant.id == TenantMembership.tenant_id)
+            .where(
+                TenantMembership.user_id == user_id,
+                TenantMembership.is_active.is_(True),
+                Tenant.is_active.is_(True),
+            )
+            .order_by(Tenant.name)
+        )
+    ).all()
+    return [
+        UserTenantMembershipRead(
+            tenant_id=tenant.id,
+            name=tenant.name,
+            slug=tenant.slug,
+            role=membership.role.value,
+            is_active=membership.is_active,
+        )
+        for membership, tenant in rows
+    ]
+
+
 async def login_user(session: AsyncSession, data: LoginRequest, cache: CacheBackend) -> CustomResponse:
     """Authenticate a user by email/password and issue JWT access + refresh tokens."""
     user = await get_user_by_email(session, data.email)
@@ -621,18 +649,9 @@ async def login_user(session: AsyncSession, data: LoginRequest, cache: CacheBack
             detail="Account is disabled",
         )
 
-    memberships = (
-        await session.execute(
-            select(TenantMembership, Tenant)
-            .join(Tenant, Tenant.id == TenantMembership.tenant_id)
-            .where(
-                TenantMembership.user_id == user.id,
-                TenantMembership.is_active.is_(True),
-                Tenant.is_active.is_(True),
-            )
-        )
-    ).all()
+    membership_reads = await get_user_tenant_memberships(session, user.id)
     tenant_id = data.tenant_id
+    selected_role: str | None = None
     if tenant_id is not None:
         tenant = await session.get(Tenant, tenant_id)
         if tenant is None or not tenant.is_active:
@@ -640,27 +659,29 @@ async def login_user(session: AsyncSession, data: LoginRequest, cache: CacheBack
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Tenant not found or inactive",
             )
-        if not is_superadmin(user) and not any(
-            membership.tenant_id == tenant_id for membership, _ in memberships
-        ):
+        matched = next((m for m in membership_reads if m.tenant_id == tenant_id), None)
+        if matched is None and not is_superadmin(user):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You are not an active member of this tenant",
             )
-    elif len(memberships) == 1:
-        tenant_id = memberships[0][0].tenant_id
-    elif len(memberships) > 1:
+        selected_role = matched.role if matched is not None else "platform_admin"
+    elif len(membership_reads) == 1:
+        tenant_id = membership_reads[0].tenant_id
+        selected_role = membership_reads[0].role
+    elif len(membership_reads) > 1:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "message": "Select a tenant by including tenant_id in the login request",
                 "tenants": [
                     {
-                        "id": str(tenant.id),
-                        "name": tenant.name,
-                        "slug": tenant.slug,
+                        "id": str(m.tenant_id),
+                        "name": m.name,
+                        "slug": m.slug,
+                        "role": m.role,
                     }
-                    for _, tenant in memberships
+                    for m in membership_reads
                 ],
             },
         )
@@ -675,13 +696,18 @@ async def login_user(session: AsyncSession, data: LoginRequest, cache: CacheBack
     )
     await cache.set(refresh_token_cache_key(refresh_jti), str(user.id), ex=refresh_ttl)
 
+    user_read = UserRead.model_validate(user).model_copy(
+        update={"tenant_memberships": membership_reads}
+    )
     return CustomResponse(
         message="Login successful",
         data=TokenResponse(
             access_token=access_token,
             refresh_token=refresh_token,
             tenant_id=tenant_id,
-            user=UserRead.model_validate(user),
+            tenant_role=selected_role,
+            tenant_memberships=membership_reads,
+            user=user_read,
         ),
         status_code=status.HTTP_200_OK,
     )
@@ -720,8 +746,10 @@ async def refresh_access_token(session: AsyncSession, data: RefreshTokenRequest,
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    membership_reads = await get_user_tenant_memberships(session, user.id)
     tenant_claim = payload.get("tenant_id")
     tenant_id: uuid.UUID | None = None
+    selected_role: str | None = None
     if tenant_claim is not None:
         try:
             tenant_id = uuid.UUID(str(tenant_claim))
@@ -730,19 +758,14 @@ async def refresh_access_token(session: AsyncSession, data: RefreshTokenRequest,
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid tenant claim",
             ) from exc
-        membership = await session.scalar(
-            select(TenantMembership).where(
-                TenantMembership.user_id == user.id,
-                TenantMembership.tenant_id == tenant_id,
-                TenantMembership.is_active.is_(True),
-            )
-        )
+        matched = next((m for m in membership_reads if m.tenant_id == tenant_id), None)
         tenant = await session.get(Tenant, tenant_id)
-        if (membership is None and not is_superadmin(user)) or tenant is None or not tenant.is_active:
+        if (matched is None and not is_superadmin(user)) or tenant is None or not tenant.is_active:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Tenant access is no longer available",
             )
+        selected_role = matched.role if matched is not None else "platform_admin"
         session.info["tenant_id"] = tenant_id
 
     # Rotate: revoke old refresh token and issue a fresh pair.
@@ -755,13 +778,18 @@ async def refresh_access_token(session: AsyncSession, data: RefreshTokenRequest,
     )
     await cache.set(refresh_token_cache_key(new_jti), str(user.id), ex=refresh_ttl)
 
+    user_read = UserRead.model_validate(user).model_copy(
+        update={"tenant_memberships": membership_reads}
+    )
     return CustomResponse(
         message="Token refreshed successfully",
         data=TokenResponse(
             access_token=access_token,
             refresh_token=new_refresh_token,
             tenant_id=tenant_id,
-            user=UserRead.model_validate(user),
+            tenant_role=selected_role,
+            tenant_memberships=membership_reads,
+            user=user_read,
         ),
         status_code=status.HTTP_200_OK,
     )

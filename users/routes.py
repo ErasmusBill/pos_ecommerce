@@ -36,6 +36,7 @@ from users.schema import (
     UserRead,
     UserStatusResponse,
     UserStatusUpdate,
+    UserTenantMembershipRead,
     UserUpdate,
 )
 from users.selectors import (
@@ -54,6 +55,7 @@ from users.services import (
     create_role,
     create_user,
     delete_user,
+    get_user_tenant_memberships,
     login_user,
     logout_user,
     refresh_access_token,
@@ -114,10 +116,24 @@ async def logout_route(
 
 
 @router.get("/me", response_model=DataResponse[UserRead])
-async def get_me_route(current_user: CurrentUserDep) -> CustomResponse:
+async def get_me_route(current_user: CurrentUserDep, session: SessionDep) -> CustomResponse:
+    memberships = await get_user_tenant_memberships(session, current_user.id)
+    user_data = current_user.model_copy(update={"tenant_memberships": memberships})
     return CustomResponse(
         message="Current user retrieved successfully",
-        data=current_user,
+        data=user_data,
+        status_code=status.HTTP_200_OK,
+    )
+
+
+@router.get("/me/tenants", response_model=DataResponse[list[UserTenantMembershipRead]])
+async def get_my_tenants_route(
+    current_user: CurrentUserDep, session: SessionDep
+) -> CustomResponse:
+    memberships = await get_user_tenant_memberships(session, current_user.id)
+    return CustomResponse(
+        message="User tenant memberships retrieved successfully",
+        data=memberships,
         status_code=status.HTTP_200_OK,
     )
 

@@ -166,6 +166,32 @@
         ]
       }
     },
+    "/users/me/tenants": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Get My Tenants Route",
+        "operationId": "get_my_tenants_route_users_me_tenants_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_UserTenantMembershipRead__"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/users/permissions": {
       "post": {
         "tags": [
@@ -1739,6 +1765,7 @@
           "tenants"
         ],
         "summary": "List Tenants Route",
+        "description": "Return all tenants for superadmins, or active tenant memberships for signed-in users.",
         "operationId": "list_tenants_route_tenants_get",
         "responses": {
           "200": {
@@ -7872,6 +7899,27 @@
         ],
         "title": "DataResponse[ZReportRead]"
       },
+      "DataResponse_list_UserTenantMembershipRead__": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/UserTenantMembershipRead"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "DataResponse[list[UserTenantMembershipRead]]"
+      },
       "DeliveryCreate": {
         "properties": {
           "recipient_name": {
@@ -11984,6 +12032,16 @@
             "type": "boolean",
             "title": "Is Active"
           },
+          "membership_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TenantMemberRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "storefront_logo_url": {
             "anyOf": [
               {
@@ -13472,6 +13530,24 @@
             ],
             "title": "Tenant Id"
           },
+          "tenant_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Role"
+          },
+          "tenant_memberships": {
+            "items": {
+              "$ref": "#/components/schemas/UserTenantMembershipRead"
+            },
+            "type": "array",
+            "title": "Tenant Memberships"
+          },
           "user": {
             "$ref": "#/components/schemas/UserRead"
           }
@@ -13629,6 +13705,13 @@
             },
             "type": "array",
             "title": "Roles"
+          },
+          "tenant_memberships": {
+            "items": {
+              "$ref": "#/components/schemas/UserTenantMembershipRead"
+            },
+            "type": "array",
+            "title": "Tenant Memberships"
           }
         },
         "type": "object",
@@ -13675,6 +13758,41 @@
           "is_active"
         ],
         "title": "UserStatusUpdate"
+      },
+      "UserTenantMembershipRead": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "name",
+          "slug",
+          "role",
+          "is_active"
+        ],
+        "title": "UserTenantMembershipRead",
+        "description": "Summary of an active tenant membership for a user."
       },
       "UserUpdate": {
         "properties": {

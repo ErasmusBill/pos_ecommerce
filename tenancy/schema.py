@@ -79,6 +79,7 @@ class TenantRead(BaseModel):
     name: str
     slug: str
     is_active: bool
+    membership_role: TenantMemberRole | None = None
     storefront_logo_url: str | None = None
     theme_primary_color: str
     theme_secondary_color: str
