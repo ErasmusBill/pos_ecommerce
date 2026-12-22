@@ -26,12 +26,14 @@ jobs:
         uses: appleboy/ssh-action@v1.2.0
         env:
           VPS_PASS: ${{ secrets.VPS_PASSWORD || secrets.SSH_PASSWORD || secrets.PASSWORD }}
+          SUPERADMIN_EMAIL: ${{ secrets.SUPERADMIN_EMAIL || '' }}
+          SUPERADMIN_PASSWORD: ${{ secrets.SUPERADMIN_PASSWORD || '' }}
         with:
           host: ${{ secrets.VPS_HOST || 'jobportal.sbpafrica.group' }}
           port: ${{ secrets.VPS_PORT || 22 }}
           username: ${{ secrets.VPS_USERNAME || secrets.SSH_USERNAME || secrets.USERNAME }}
           password: ${{ secrets.VPS_PASSWORD || secrets.SSH_PASSWORD || secrets.PASSWORD }}
-          envs: VPS_PASS
+          envs: VPS_PASS,SUPERADMIN_EMAIL,SUPERADMIN_PASSWORD
           script: |
             set -euo pipefail
 
@@ -82,8 +84,14 @@ jobs:
             # Rebuild and restart Docker services (API runs alembic upgrade head on boot)
             if docker info >/dev/null 2>&1; then
               docker compose up -d --build --remove-orphans
+              if [ -n "${SUPERADMIN_EMAIL:-}" ] && [ -n "${SUPERADMIN_PASSWORD:-}" ]; then
+                docker compose exec -T -e SUPERADMIN_EMAIL="$SUPERADMIN_EMAIL" -e SUPERADMIN_PASSWORD="$SUPERADMIN_PASSWORD" api python -m dbconfig.seed_superadmin
+              fi
               docker image prune -f
             else
               run_sudo docker compose up -d --build --remove-orphans
+              if [ -n "${SUPERADMIN_EMAIL:-}" ] && [ -n "${SUPERADMIN_PASSWORD:-}" ]; then
+                run_sudo docker compose exec -T -e SUPERADMIN_EMAIL="$SUPERADMIN_EMAIL" -e SUPERADMIN_PASSWORD="$SUPERADMIN_PASSWORD" api python -m dbconfig.seed_superadmin
+              fi
               run_sudo docker image prune -f
             fi
