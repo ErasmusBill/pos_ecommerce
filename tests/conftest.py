@@ -14,6 +14,7 @@ import inventory.models  # noqa: F401
 import notification.models  # noqa: F401
 import payments.models  # noqa: F401
 import sales.models  # noqa: F401
+import services.models  # noqa: F401
 import tenancy.models  # noqa: F401
 import users.models  # noqa: F401
 from common.cache import InMemoryCache, RequestScopedCache, get_cache

@@ -18,6 +18,7 @@ from payments.routes import (
     router as payments_router,
 )
 from sales.routes import router as sales_router
+from services.routes import router as services_router
 from tenancy.admin_routes import router as tenancy_admin_router
 from tenancy.routes import router as tenancy_router
 from users.routes import router as users_router
@@ -54,6 +55,7 @@ app.include_router(inventory_router)
 app.include_router(discount_router)
 app.include_router(cart_router)
 app.include_router(sales_router)
+app.include_router(services_router)
 app.include_router(payments_router)
 app.include_router(paystack_webhook_router)
 app.include_router(notification_router)

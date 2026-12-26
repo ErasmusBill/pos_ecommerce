@@ -1,0 +1,150 @@
+from decimal import Decimal
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from main import app
+from tenancy.constants import DEFAULT_TENANT_ID
+
+
+def test_service_crud_pagination_and_cache_invalidation(client: TestClient) -> None:
+    # 1. Create service
+    r1 = client.post(
+        "/services",
+        json={
+            "name": "Haircut & Styling",
+            "description": "Full wash, cut, and blow-dry",
+            "price": "45.00",
+            "duration_minutes": 45,
+        },
+    )
+    assert r1.status_code == 201, r1.text
+    s1 = r1.json()["data"]
+    s1_id = s1["id"]
+    assert s1["name"] == "Haircut & Styling"
+    assert Decimal(s1["price"]) == Decimal("45.00")
+    assert s1["duration_minutes"] == 45
+    assert s1["is_active"] is True
+
+    # 2. Duplicate name in same tenant -> 409
+    dup = client.post(
+        "/services",
+        json={"name": "Haircut & Styling", "price": "50.00"},
+    )
+    assert dup.status_code == 409
+
+    # 3. Validation errors (blank name, negative price, empty patch)
+    assert client.post("/services", json={"name": "   ", "price": "10.00"}).status_code == 422
+    assert client.post("/services", json={"name": "Bad Price", "price": "-5.00"}).status_code == 422
+    assert client.patch(f"/services/{s1_id}", json={}).status_code == 422
+
+    # 4. Create second service without duration_minutes (optional) for filter/pagination tests
+    r2 = client.post(
+        "/services",
+        json={
+            "name": "Express Manicure",
+            "description": "Quick nail trim and polish",
+            "price": "20.00",
+            "is_active": False,
+        },
+    )
+    assert r2.status_code == 201
+    assert r2.json()["data"]["duration_minutes"] is None
+
+    # 5. Selectors: get by id (populates cache), list + filters (populates list cache)
+    fetched1 = client.get(f"/services/{s1_id}")
+    assert fetched1.status_code == 200
+    assert fetched1.json()["data"]["name"] == "Haircut & Styling"
+
+    listed = client.get("/services?search=Haircut&is_active=true&min_price=40&max_price=50")
+    assert listed.status_code == 200
+    assert listed.json()["data"]["total"] == 1
+
+    # 6. Update service -> invalidates single-item and list caches
+    upd = client.patch(f"/services/{s1_id}", json={"price": "55.00", "name": "Deluxe Haircut"})
+    assert upd.status_code == 200
+    assert Decimal(upd.json()["data"]["price"]) == Decimal("55.00")
+
+    fetched_after = client.get(f"/services/{s1_id}")
+    assert fetched_after.status_code == 200
+    assert fetched_after.json()["data"]["name"] == "Deluxe Haircut"
+    assert Decimal(fetched_after.json()["data"]["price"]) == Decimal("55.00")
+
+    listed_old = client.get("/services?search=Haircut&is_active=true&min_price=40&max_price=50")
+    assert listed_old.json()["data"]["total"] == 0
+    listed_new = client.get("/services?search=Deluxe&min_price=50&max_price=60")
+    assert listed_new.json()["data"]["total"] == 1
+
+    # 7. Delete service -> invalidates caches and returns 404 on subsequent get
+    deleted = client.delete(f"/services/{s1_id}")
+    assert deleted.status_code == 200
+    assert client.get(f"/services/{s1_id}").status_code == 404
+    assert client.get("/services?search=Deluxe").json()["data"]["total"] == 0
+
+
+def test_service_tenant_isolation_and_permissions(client: TestClient) -> None:
+    admin_headers = {"Authorization": f"Bearer {app.state.test_tenant_token}"}
+
+    # Create service in default tenant
+    default_srv = client.post(
+        "/services",
+        headers=admin_headers,
+        json={"name": "Default Service", "price": "30.00"},
+    )
+    assert default_srv.status_code == 201
+    default_srv_id = default_srv.json()["data"]["id"]
+
+    # Create second tenant and a staff member
+    with patch("users.services.send_activation_email_task.delay") as mock_act:
+        u = client.post(
+            "/users",
+            json={
+                "first_name": "Staff",
+                "last_name": "Member",
+                "email": "staff-svc@example.com",
+                "password": "strongpassword",
+            },
+        )
+        assert u.status_code == 201
+        staff_id = u.json()["data"]["id"]
+        _, act_token = mock_act.call_args[0]
+    assert client.post("/users/activate", json={"token": act_token}).status_code == 200
+
+    tenant2 = client.post("/tenants", headers=admin_headers, json={"name": "Spa Two", "slug": "spa-two"})
+    assert tenant2.status_code == 201
+    tenant2_id = tenant2.json()["id"]
+
+    assert client.post(
+        f"/tenants/{tenant2_id}/members",
+        headers=admin_headers,
+        json={"user_id": staff_id, "role": "staff"},
+    ).status_code == 201
+
+    login = client.post(
+        "/users/login",
+        json={"email": "staff-svc@example.com", "password": "strongpassword"},
+    )
+    assert login.status_code == 200
+    staff_headers = {
+        "Authorization": f"Bearer {login.json()['data']['access_token']}",
+        "X-Tenant-ID": tenant2_id,
+    }
+
+    # Tenant isolation: staff in Spa Two cannot see Default Service
+    assert client.get("/services", headers=staff_headers).json()["data"]["total"] == 0
+    assert client.get(f"/services/{default_srv_id}", headers=staff_headers).status_code == 404
+
+    # Staff cannot create/update/delete services (403)
+    assert client.post(
+        "/services",
+        headers=staff_headers,
+        json={"name": "Unauthorized Service", "price": "15.00"},
+    ).status_code == 403
+
+    # Guest storefront read works with X-Tenant-ID
+    guest_list = client.get(
+        "/services",
+        headers={"Authorization": "", "X-Tenant-ID": str(DEFAULT_TENANT_ID)},
+    )
+    assert guest_list.status_code == 200
+    assert guest_list.json()["data"]["total"] == 1

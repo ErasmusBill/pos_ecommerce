@@ -54,10 +54,11 @@ def _guest_route_allowed(method: str, path: str) -> bool:
     if method == "GET" and path in {
         "/inventory/categories",
         "/inventory/products",
+        "/services",
     }:
         return True
     if method == "GET" and path.startswith(
-        ("/inventory/categories/", "/inventory/products/")
+        ("/inventory/categories/", "/inventory/products/", "/services/")
     ):
         return True
     if method == "POST" and path == "/discount/validate":
@@ -93,6 +94,8 @@ def _required_tenant_permission(method: str, path: str) -> str | None:
         return "catalog:read" if method == "GET" else "catalog:manage"
     if path.startswith("/inventory/"):
         return "inventory:operate"
+    if path.startswith("/services"):
+        return "catalog:read" if method == "GET" else "catalog:manage"
     if path == "/discount/validate":
         return "discount:validate"
     if path.startswith("/discount/code/"):

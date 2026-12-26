@@ -12051,6 +12051,654 @@
     }
   },
   {
+    "method": "POST",
+    "path": "/services",
+    "operationId": "create_service_route_services_post",
+    "tags": [
+      "services"
+    ],
+    "parameters": [
+      {
+        "name": "X-Tenant-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id.",
+          "title": "X-Tenant-Id"
+        },
+        "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
+      }
+    ],
+    "requestBody": {
+      "application/json": {
+        "schema_name": "ServiceCreate",
+        "definition": {
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1,
+              "title": "Name"
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Description"
+            },
+            "price": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0.0
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "title": "Price"
+            },
+            "duration_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0.0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Minutes"
+            },
+            "is_active": {
+              "type": "boolean",
+              "title": "Is Active",
+              "default": true
+            }
+          },
+          "type": "object",
+          "required": [
+            "name",
+            "price"
+          ],
+          "title": "ServiceCreate",
+          "description": "Schema for creating a new service."
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "DataResponse_ServiceRead_",
+            "definition": {
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "title": "Message"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/ServiceRead"
+                }
+              },
+              "type": "object",
+              "required": [
+                "message",
+                "data"
+              ],
+              "title": "DataResponse[ServiceRead]"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema_name": "HTTPValidationError",
+            "definition": {
+              "properties": {
+                "detail": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  "type": "array",
+                  "title": "Detail"
+                }
+              },
+              "type": "object",
+              "title": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/services",
+    "operationId": "list_services_route_services_get",
+    "tags": [
+      "services"
+    ],
+    "parameters": [
+      {
+        "name": "search",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Search by name or description",
+          "title": "Search"
+        },
+        "description": "Search by name or description"
+      },
+      {
+        "name": "is_active",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Is Active"
+        }
+      },
+      {
+        "name": "min_price",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.0
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Min Price"
+        }
+      },
+      {
+        "name": "max_price",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.0
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Price"
+        }
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Page number (1-indexed)",
+          "default": 1,
+          "title": "Page"
+        },
+        "description": "Page number (1-indexed)"
+      },
+      {
+        "name": "page_size",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Number of items per page",
+          "default": 20,
+          "title": "Page Size"
+        },
+        "description": "Number of items per page"
+      },
+      {
+        "name": "X-Tenant-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id.",
+          "title": "X-Tenant-Id"
+        },
+        "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
+      }
+    ],
+    "requestBody": {},
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "DataResponse_PaginatedResponse_ServiceRead__",
+            "definition": {
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "title": "Message"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/PaginatedResponse_ServiceRead_"
+                }
+              },
+              "type": "object",
+              "required": [
+                "message",
+                "data"
+              ],
+              "title": "DataResponse[PaginatedResponse[ServiceRead]]"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema_name": "HTTPValidationError",
+            "definition": {
+              "properties": {
+                "detail": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  "type": "array",
+                  "title": "Detail"
+                }
+              },
+              "type": "object",
+              "title": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/services/{service_id}",
+    "operationId": "get_service_route_services__service_id__get",
+    "tags": [
+      "services"
+    ],
+    "parameters": [
+      {
+        "name": "service_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "title": "Service Id"
+        }
+      },
+      {
+        "name": "X-Tenant-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id.",
+          "title": "X-Tenant-Id"
+        },
+        "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
+      }
+    ],
+    "requestBody": {},
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "DataResponse_ServiceRead_",
+            "definition": {
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "title": "Message"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/ServiceRead"
+                }
+              },
+              "type": "object",
+              "required": [
+                "message",
+                "data"
+              ],
+              "title": "DataResponse[ServiceRead]"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema_name": "HTTPValidationError",
+            "definition": {
+              "properties": {
+                "detail": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  "type": "array",
+                  "title": "Detail"
+                }
+              },
+              "type": "object",
+              "title": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/services/{service_id}",
+    "operationId": "update_service_route_services__service_id__patch",
+    "tags": [
+      "services"
+    ],
+    "parameters": [
+      {
+        "name": "service_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "title": "Service Id"
+        }
+      },
+      {
+        "name": "X-Tenant-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id.",
+          "title": "X-Tenant-Id"
+        },
+        "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
+      }
+    ],
+    "requestBody": {
+      "application/json": {
+        "schema_name": "ServiceUpdate",
+        "definition": {
+          "properties": {
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120,
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Name"
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Description"
+            },
+            "price": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0.0
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price"
+            },
+            "duration_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0.0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Minutes"
+            },
+            "is_active": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
+            }
+          },
+          "type": "object",
+          "title": "ServiceUpdate",
+          "description": "Schema for partially updating a service."
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "DataResponse_ServiceRead_",
+            "definition": {
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "title": "Message"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/ServiceRead"
+                }
+              },
+              "type": "object",
+              "required": [
+                "message",
+                "data"
+              ],
+              "title": "DataResponse[ServiceRead]"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema_name": "HTTPValidationError",
+            "definition": {
+              "properties": {
+                "detail": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  "type": "array",
+                  "title": "Detail"
+                }
+              },
+              "type": "object",
+              "title": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/services/{service_id}",
+    "operationId": "delete_service_route_services__service_id__delete",
+    "tags": [
+      "services"
+    ],
+    "parameters": [
+      {
+        "name": "service_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "title": "Service Id"
+        }
+      },
+      {
+        "name": "X-Tenant-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id.",
+          "title": "X-Tenant-Id"
+        },
+        "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
+      }
+    ],
+    "requestBody": {},
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "MessageResponse",
+            "definition": {
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "title": "Message"
+                }
+              },
+              "type": "object",
+              "required": [
+                "message"
+              ],
+              "title": "MessageResponse"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema_name": "HTTPValidationError",
+            "definition": {
+              "properties": {
+                "detail": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  "type": "array",
+                  "title": "Detail"
+                }
+              },
+              "type": "object",
+              "title": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
     "method": "GET",
     "path": "/payments/paystack/settings",
     "operationId": "get_paystack_settings_route_payments_paystack_settings_get",

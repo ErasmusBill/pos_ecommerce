@@ -34,6 +34,7 @@ async def create_db_and_tables() -> None:
     import notification.models  # noqa: F401
     import payments.models  # noqa: F401
     import sales.models  # noqa: F401
+    import services.models  # noqa: F401
     import users.models  # noqa: F401
     
 
