@@ -4,19 +4,33 @@ from datetime import datetime, timezone
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from sqlmodel import select
 
 from common.cache import CacheBackend
 from common.response import CustomResponse
+from inventory.models import Category
 from services.models import Service
 from services.schema import ServiceCreate, ServiceRead, ServiceUpdate
 from services.selectors import invalidate_service_cache
 
 
+async def _ensure_category_exists(session: AsyncSession, category_id: uuid.UUID) -> None:
+    if (
+        await session.execute(select(Category.id).where(Category.id == category_id))
+    ).scalar_one_or_none() is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
+        )
+
+
 async def _get_service_or_404(session: AsyncSession, service_id: uuid.UUID) -> Service:
-    service = (
-        await session.execute(select(Service).where(Service.id == service_id))
-    ).scalar_one_or_none()
+    stmt = (
+        select(Service)
+        .options(selectinload(Service.category))
+        .where(Service.id == service_id)
+    )
+    service = (await session.execute(stmt)).scalar_one_or_none()
     if service is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Service not found"
@@ -28,6 +42,9 @@ async def create_service(
     session: AsyncSession, data: ServiceCreate, cache: CacheBackend | None = None
 ) -> CustomResponse:
     """Create a service offering and invalidate service list caches."""
+    if data.category_id is not None:
+        await _ensure_category_exists(session, data.category_id)
+
     existing = (
         await session.execute(select(Service.id).where(Service.name == data.name))
     ).scalar_one_or_none()
@@ -41,7 +58,6 @@ async def create_service(
     try:
         session.add(service)
         await session.commit()
-        await session.refresh(service)
     except IntegrityError as exc:
         await session.rollback()
         raise HTTPException(
@@ -53,9 +69,10 @@ async def create_service(
         raise
 
     await invalidate_service_cache(cache)
+    created = await _get_service_or_404(session, service.id)
     return CustomResponse(
         message="Service created successfully",
-        data=ServiceRead.model_validate(service),
+        data=ServiceRead.model_validate(created),
         status_code=status.HTTP_201_CREATED,
     )
 
@@ -69,6 +86,9 @@ async def update_service(
     """Partially update a service and invalidate single-item and list caches."""
     service = await _get_service_or_404(session, service_id)
     updates = data.model_dump(exclude_unset=True)
+
+    if "category_id" in updates and updates["category_id"] is not None:
+        await _ensure_category_exists(session, updates["category_id"])
 
     if "name" in updates and updates["name"] != service.name:
         existing = (
@@ -103,9 +123,10 @@ async def update_service(
         raise
 
     await invalidate_service_cache(cache, service_id)
+    updated = await _get_service_or_404(session, service_id)
     return CustomResponse(
         message="Service updated successfully",
-        data=ServiceRead.model_validate(service),
+        data=ServiceRead.model_validate(updated),
         status_code=status.HTTP_200_OK,
     )
 

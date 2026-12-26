@@ -190,13 +190,22 @@ class DeliveryTracking(TenantScoped, table=True):
     def __repr__(self) -> str:
         return f"<DeliveryTracking(id={self.id}, sale_id={self.sale_id}, tracking_number={self.tracking_number}, status={self.status})>"
 
+class SaleItemType(str, Enum):
+    """Kind of line item on a Sale."""
+
+    PRODUCT = "product"
+    SERVICE = "service"
+
+
 class SaleItem(TenantScoped, table=True):
-    """Line item belonging to a Sale, snapshotting product details at checkout."""
+    """Line item belonging to a Sale, snapshotting product or service details at checkout."""
 
     __tablename__ = "sale_items"
 
     sale_id: uuid.UUID = Field(foreign_key="sales.id")
-    product_id: uuid.UUID = Field(foreign_key="products.id")
+    item_type: SaleItemType = Field(default=SaleItemType.PRODUCT)
+    product_id: uuid.UUID | None = Field(default=None, foreign_key="products.id")
+    service_id: uuid.UUID | None = Field(default=None, foreign_key="services.id")
     product_name: str
     sku: str
     quantity: int
@@ -208,4 +217,4 @@ class SaleItem(TenantScoped, table=True):
     sale: Sale = Relationship(back_populates="items")
 
     def __repr__(self) -> str:
-        return f"<SaleItem(id={self.id}, sale_id={self.sale_id}, product_id={self.product_id}, quantity={self.quantity}, line_total={self.line_total})>"
+        return f"<SaleItem(id={self.id}, sale_id={self.sale_id}, item_type={self.item_type}, product_id={self.product_id}, service_id={self.service_id}, quantity={self.quantity}, line_total={self.line_total})>"

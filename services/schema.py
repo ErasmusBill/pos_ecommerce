@@ -4,6 +4,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from inventory.schema import CategoryRead
+
 
 def _normalize_service_name(value: str) -> str:
     cleaned = value.strip()
@@ -20,6 +22,7 @@ class ServiceBase(BaseModel):
     price: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
     duration_minutes: int | None = Field(default=None, gt=0)
     is_active: bool = True
+    category_id: uuid.UUID | None = None
 
     @field_validator("name")
     @classmethod
@@ -47,6 +50,7 @@ class ServiceUpdate(BaseModel):
     price: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
     duration_minutes: int | None = Field(default=None, gt=0)
     is_active: bool | None = None
+    category_id: uuid.UUID | None = None
 
     @field_validator("name")
     @classmethod
@@ -67,7 +71,7 @@ class ServiceUpdate(BaseModel):
     def validate_patch(self) -> "ServiceUpdate":
         if not self.model_fields_set:
             raise ValueError("At least one service field must be provided")
-        nullable_fields = {"description", "duration_minutes"}
+        nullable_fields = {"description", "duration_minutes", "category_id"}
         if any(
             getattr(self, field) is None
             for field in self.model_fields_set
@@ -89,5 +93,7 @@ class ServiceRead(BaseModel):
     price: Decimal
     duration_minutes: int | None = None
     is_active: bool
+    category_id: uuid.UUID | None = None
+    category: CategoryRead | None = None
     created_at: datetime
     updated_at: datetime

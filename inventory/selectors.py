@@ -51,13 +51,14 @@ async def invalidate_product_cache(cache: CacheBackend | None, product_id: uuid.
 
 
 async def invalidate_category_cache(cache: CacheBackend | None, category_id: uuid.UUID | None = None) -> None:
-    """Invalidate single-category and category/product list caches after a commit."""
+    """Invalidate single-category and category/product/service list caches after a commit."""
     if cache is None:
         return
     if category_id is not None:
         await cache.delete(category_cache_key(category_id))
     await cache.incr(CATEGORIES_LIST_VERSION_KEY)
     await cache.incr(PRODUCTS_LIST_VERSION_KEY)
+    await cache.incr("services:list:version")
 
 
 def _product_base_query() -> Select[tuple[Product]]:

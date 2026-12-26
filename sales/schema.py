@@ -4,7 +4,14 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from sales.models import DeliveryStatus, PaymentMethod, SaleChannel, SaleStatus, ShiftStatus
+from sales.models import (
+    DeliveryStatus,
+    PaymentMethod,
+    SaleChannel,
+    SaleItemType,
+    SaleStatus,
+    ShiftStatus,
+)
 
 
 class SaleTagBase(BaseModel):
@@ -29,12 +36,19 @@ class SaleTagRead(SaleTagBase):
 
 
 class SaleItemCreate(BaseModel):
-    """Line item input for checkout (prices are resolved server-side from Product)."""
+    """Line item input for checkout (prices are resolved server-side from Product or Service)."""
 
-    product_id: uuid.UUID
+    product_id: uuid.UUID | None = None
+    service_id: uuid.UUID | None = None
     quantity: int = Field(gt=0)
     discount_amount: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=10, decimal_places=2)
     unit_price: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
+
+    @model_validator(mode="after")
+    def validate_item_target(self) -> "SaleItemCreate":
+        if (self.product_id is None) == (self.service_id is None):
+            raise ValueError("Provide exactly one of product_id or service_id")
+        return self
 
 
 class SaleItemRead(BaseModel):
@@ -43,7 +57,9 @@ class SaleItemRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    product_id: uuid.UUID
+    item_type: SaleItemType = SaleItemType.PRODUCT
+    product_id: uuid.UUID | None = None
+    service_id: uuid.UUID | None = None
     product_name: str
     sku: str
     quantity: int

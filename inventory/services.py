@@ -37,6 +37,7 @@ from inventory.selectors import (
     invalidate_category_cache,
     invalidate_product_cache,
 )
+from services.models import Service
 
 
 async def _get_category_or_404(session: AsyncSession, category_id: uuid.UUID) -> Category:
@@ -183,6 +184,16 @@ async def delete_category(session: AsyncSession, category_id: uuid.UUID, cache: 
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Cannot delete category that still has products",
+        )
+    has_services = (
+        await session.execute(
+            select(Service.id).where(Service.category_id == category_id).limit(1)
+        )
+    ).scalar_one_or_none()
+    if has_services is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete category that still has services",
         )
 
     try:

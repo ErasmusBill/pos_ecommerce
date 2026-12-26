@@ -2,8 +2,9 @@ import uuid
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlalchemy import or_
+from sqlalchemy import Select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from sqlmodel import select
 
 from common.cache import CacheBackend
@@ -32,6 +33,10 @@ async def invalidate_service_cache(
     await cache.incr(SERVICES_LIST_VERSION_KEY)
 
 
+def _service_base_query() -> Select[tuple[Service]]:
+    return select(Service).options(selectinload(Service.category))
+
+
 async def get_service_by_id(
     session: AsyncSession, service_id: uuid.UUID, cache: CacheBackend | None = None
 ) -> CustomResponse:
@@ -47,7 +52,7 @@ async def get_service_by_id(
             )
 
     service = (
-        await session.execute(select(Service).where(Service.id == service_id))
+        await session.execute(_service_base_query().where(Service.id == service_id))
     ).scalar_one_or_none()
     if service is None:
         raise HTTPException(
@@ -70,6 +75,7 @@ async def list_services(
     params: PaginationParams,
     cache: CacheBackend | None = None,
     search: str | None = None,
+    category_id: uuid.UUID | None = None,
     is_active: bool | None = None,
     min_price: Decimal | None = None,
     max_price: Decimal | None = None,
@@ -81,7 +87,7 @@ async def list_services(
         q = (search or "").strip().lower()
         list_key = (
             f"services:list:v{version}:p={params.page}:s={params.page_size}"
-            f":q={q}:active={is_active}:min={min_price}:max={max_price}"
+            f":q={q}:cat={category_id}:active={is_active}:min={min_price}:max={max_price}"
         )
         cached = await cache.get(list_key)
         if cached is not None:
@@ -91,12 +97,14 @@ async def list_services(
                 status_code=status.HTTP_200_OK,
             )
 
-    stmt = select(Service).order_by(Service.created_at.desc())
+    stmt = _service_base_query().order_by(Service.created_at.desc())
     if search:
         pattern = f"%{search.strip()}%"
         stmt = stmt.where(
             or_(Service.name.ilike(pattern), Service.description.ilike(pattern))
         )
+    if category_id is not None:
+        stmt = stmt.where(Service.category_id == category_id)
     if is_active is not None:
         stmt = stmt.where(Service.is_active == is_active)
     if min_price is not None:

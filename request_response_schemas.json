@@ -12128,6 +12128,18 @@
               "type": "boolean",
               "title": "Is Active",
               "default": true
+            },
+            "category_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
             }
           },
           "type": "object",
@@ -12214,6 +12226,23 @@
           "title": "Search"
         },
         "description": "Search by name or description"
+      },
+      {
+        "name": "category_id",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Category Id"
+        }
       },
       {
         "name": "is_active",
@@ -12558,6 +12587,18 @@
                 }
               ],
               "title": "Is Active"
+            },
+            "category_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
             }
           },
           "type": "object",

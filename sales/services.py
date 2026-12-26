@@ -28,10 +28,12 @@ from sales.models import (
     Sale,
     SaleChannel,
     SaleItem,
+    SaleItemType,
     SaleStatus,
     SaleTag,
     ShiftStatus,
 )
+from services.models import Service
 from sales.schema import (
     DeliveryRead,
     DeliveryUpdate,
@@ -141,23 +143,41 @@ async def create_sale(session: AsyncSession, data: SaleCreate, cache: CacheBacke
         if existing is not None:
             return _idempotent_sale_response(existing, payload_hash)
 
-    product_ids = list({item.product_id for item in data.items})
-    products_list = list(
-        (await session.execute(select(Product).where(Product.id.in_(product_ids))))
-        .scalars()
-        .all()
-    )
-    products_by_id = {p.id: p for p in products_list}
-    if len(products_by_id) != len(product_ids):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="One or more products were not found",
+    product_ids = list({item.product_id for item in data.items if item.product_id is not None})
+    products_by_id: dict[uuid.UUID, Product] = {}
+    if product_ids:
+        products_list = list(
+            (await session.execute(select(Product).where(Product.id.in_(product_ids))))
+            .scalars()
+            .all()
         )
+        products_by_id = {p.id: p for p in products_list}
+        if len(products_by_id) != len(product_ids):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="One or more products were not found",
+            )
+
+    service_ids = list({item.service_id for item in data.items if item.service_id is not None})
+    services_by_id: dict[uuid.UUID, Service] = {}
+    if service_ids:
+        services_list = list(
+            (await session.execute(select(Service).where(Service.id.in_(service_ids))))
+            .scalars()
+            .all()
+        )
+        services_by_id = {s.id: s for s in services_list}
+        if len(services_by_id) != len(service_ids):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="One or more services were not found",
+            )
 
     # Aggregate requested quantities per product to prevent overselling on duplicate lines.
     requested_qty: dict[uuid.UUID, int] = defaultdict(int)
     for item in data.items:
-        requested_qty[item.product_id] += item.quantity
+        if item.product_id is not None:
+            requested_qty[item.product_id] += item.quantity
 
     for pid, qty in requested_qty.items():
         product = products_by_id[pid]
@@ -170,6 +190,13 @@ async def create_sale(session: AsyncSession, data: SaleCreate, cache: CacheBacke
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Insufficient stock for '{product.name}' (available: {product.quantity})",
+            )
+
+    for svc in services_by_id.values():
+        if not svc.is_active and not data.offline_sync:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Service '{svc.name}' is not active",
             )
 
     tags: list[SaleTag] = []
@@ -188,36 +215,66 @@ async def create_sale(session: AsyncSession, data: SaleCreate, cache: CacheBacke
     sale_items: list[SaleItem] = []
     subtotal = Decimal("0.00")
     for item in data.items:
-        product = products_by_id[item.product_id]
-        unit_price = item.unit_price if data.offline_sync else product.selling_price
-        raw_line = unit_price * item.quantity
-        if item.discount_amount > raw_line:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Discount exceeds line total for '{product.name}'",
+        if item.product_id is not None:
+            product = products_by_id[item.product_id]
+            unit_price = item.unit_price if data.offline_sync else product.selling_price
+            raw_line = unit_price * item.quantity
+            if item.discount_amount > raw_line:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Discount exceeds line total for '{product.name}'",
+                )
+            line_total = raw_line - item.discount_amount
+            subtotal += line_total
+            sale_items.append(
+                SaleItem(
+                    item_type=SaleItemType.PRODUCT,
+                    product_id=product.id,
+                    product_name=product.name,
+                    sku=product.sku,
+                    quantity=item.quantity,
+                    unit_price=unit_price,
+                    cost_price=product.cost_price,
+                    discount_amount=item.discount_amount,
+                    line_total=line_total,
+                )
             )
-        line_total = raw_line - item.discount_amount
-        subtotal += line_total
-        sale_items.append(
-            SaleItem(
-                product_id=product.id,
-                product_name=product.name,
-                sku=product.sku,
-                quantity=item.quantity,
-                unit_price=unit_price,
-                cost_price=product.cost_price,
-                discount_amount=item.discount_amount,
-                line_total=line_total,
+        else:
+            service = services_by_id[item.service_id]
+            unit_price = item.unit_price if data.offline_sync else service.price
+            raw_line = unit_price * item.quantity
+            if item.discount_amount > raw_line:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Discount exceeds line total for '{service.name}'",
+                )
+            line_total = raw_line - item.discount_amount
+            subtotal += line_total
+            sale_items.append(
+                SaleItem(
+                    item_type=SaleItemType.SERVICE,
+                    service_id=service.id,
+                    product_name=service.name,
+                    sku=f"SVC-{str(service.id)[:8].upper()}",
+                    quantity=item.quantity,
+                    unit_price=unit_price,
+                    cost_price=Decimal("0.00"),
+                    discount_amount=item.discount_amount,
+                    line_total=line_total,
+                )
             )
-        )
 
     discount_obj: Discount | None = None
     promo_discount = Decimal("0.00")
     if data.discount_code:
         validate_items = [
             DiscountValidateItem(
-                product_id=si.product_id,
-                category_id=products_by_id[si.product_id].category_id,
+                product_id=si.product_id or si.service_id,
+                category_id=(
+                    products_by_id[si.product_id].category_id
+                    if si.product_id is not None
+                    else services_by_id[si.service_id].category_id
+                ),
                 line_total=si.line_total,
             )
             for si in sale_items
@@ -352,14 +409,18 @@ async def update_sale_status(session: AsyncSession, sale_id: uuid.UUID, data: Sa
     restored_products: list[Product] = []
 
     if restoring and sale.items:
-        product_ids = list({item.product_id for item in sale.items})
-        products_list = list(
-            (await session.execute(select(Product).where(Product.id.in_(product_ids))))
-            .scalars()
-            .all()
-        )
-        products_by_id = {p.id: p for p in products_list}
+        product_ids = list({item.product_id for item in sale.items if item.product_id is not None})
+        products_by_id: dict[uuid.UUID, Product] = {}
+        if product_ids:
+            products_list = list(
+                (await session.execute(select(Product).where(Product.id.in_(product_ids))))
+                .scalars()
+                .all()
+            )
+            products_by_id = {p.id: p for p in products_list}
         for item in sale.items:
+            if item.product_id is None:
+                continue
             product = products_by_id.get(item.product_id)
             if product is not None:
                 product.quantity += item.quantity

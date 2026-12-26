@@ -148,3 +148,83 @@ def test_service_tenant_isolation_and_permissions(client: TestClient) -> None:
     )
     assert guest_list.status_code == 200
     assert guest_list.json()["data"]["total"] == 1
+
+
+def test_service_category_pos_sale_revenue_and_z_report(client: TestClient) -> None:
+    admin_headers = {"Authorization": f"Bearer {app.state.test_tenant_token}"}
+
+    # 1. Create category and link a service + a product to it
+    cat_id = client.post(
+        "/inventory/categories",
+        headers=admin_headers,
+        json={"name": "Salon Services"},
+    ).json()["data"]["id"]
+
+    svc = client.post(
+        "/services",
+        headers=admin_headers,
+        json={
+            "name": "Braiding",
+            "description": "Full styling",
+            "price": "120.00",
+            "category_id": cat_id,
+        },
+    )
+    assert svc.status_code == 201, svc.text
+    svc_data = svc.json()["data"]
+    assert svc_data["category_id"] == cat_id
+    assert svc_data["category"]["name"] == "Salon Services"
+    svc_id = svc_data["id"]
+
+    # Filter services by category_id
+    by_cat = client.get(f"/services?category_id={cat_id}", headers=admin_headers)
+    assert by_cat.status_code == 200 and by_cat.json()["data"]["total"] == 1
+
+    # Cannot delete category while service references it -> 409
+    assert client.delete(f"/inventory/categories/{cat_id}", headers=admin_headers).status_code == 409
+
+    # 2. Open POS shift and sell the service via POST /sales
+    me_id = client.get("/users/me", headers=admin_headers).json()["data"]["id"]
+    shift_id = client.post(
+        "/sales/shifts/open",
+        headers=admin_headers,
+        json={"cashier_id": me_id, "opening_float": "50.00"},
+    ).json()["data"]["id"]
+
+    pos_sale = client.post(
+        "/sales",
+        headers=admin_headers,
+        json={
+            "channel": "pos",
+            "cashier_id": me_id,
+            "payment_method": "cash",
+            "amount_paid": "150.00",
+            "items": [{"service_id": svc_id, "quantity": 1}],
+        },
+    )
+    assert pos_sale.status_code == 201, pos_sale.text
+    sdata = pos_sale.json()["data"]
+    assert Decimal(sdata["total_amount"]) == Decimal("120.00")
+    assert Decimal(sdata["change_given"]) == Decimal("30.00")
+    assert sdata["items"][0]["item_type"] == "service"
+    assert sdata["items"][0]["service_id"] == svc_id
+    assert sdata["items"][0]["product_id"] is None
+
+    # 3. Revenue appears on /sales/dashboard and POS Z-report
+    dash = client.get("/sales/dashboard", headers=admin_headers)
+    assert dash.status_code == 200
+    assert Decimal(dash.json()["data"]["net_revenue"]) == Decimal("120.00")
+    assert Decimal(dash.json()["data"]["gross_profit"]) == Decimal("120.00")
+
+    zrep = client.get(f"/sales/shifts/{shift_id}/z-report", headers=admin_headers)
+    assert zrep.status_code == 200
+    assert zrep.json()["data"]["total_sales_count"] == 1
+    assert Decimal(zrep.json()["data"]["expected_cash"]) == Decimal("170.00")
+
+    # 4. Refunding a service sale works cleanly
+    ref = client.patch(
+        f"/sales/{sdata['id']}/status",
+        headers=admin_headers,
+        json={"status": "refunded"},
+    )
+    assert ref.status_code == 200 and ref.json()["data"]["status"] == "refunded"
