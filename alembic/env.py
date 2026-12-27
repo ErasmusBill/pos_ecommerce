@@ -10,6 +10,7 @@ from sqlmodel import SQLModel
 import cart.models  # noqa: F401
 import discount.models  # noqa: F401
 import inventory.models  # noqa: F401
+import newsletter.models  # noqa: F401
 import notification.models  # noqa: F401
 import payments.models  # noqa: F401
 import sales.models  # noqa: F401

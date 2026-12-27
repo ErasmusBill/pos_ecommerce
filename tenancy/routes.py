@@ -1,13 +1,15 @@
+from datetime import datetime, timezone
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from dbconfig.db import get_session
 from audit.service import new_audit_log
+from common.images import delete_saved_image, process_image, save_processed_image
 from common.rate_limit import rate_limit
 from tenancy.models import (
     Tenant,
@@ -265,6 +267,134 @@ async def update_tenant_storefront_settings_route(
         await session.rollback()
         raise
     return TenantRead.model_validate(tenant)
+
+
+ALLOWED_IMAGE_MIME_TYPES = {
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+}
+MAX_LOGO_BYTES = 5 * 1024 * 1024
+MAX_HERO_IMAGE_BYTES = 10 * 1024 * 1024
+
+
+async def _upload_storefront_image(
+    *,
+    tenant_id: uuid.UUID,
+    file: UploadFile,
+    request: Request,
+    session: AsyncSession,
+    subdir: str,
+    field_name: str,
+    max_size: tuple[int, int],
+    max_bytes: int,
+) -> TenantRead:
+    if getattr(request.state, "tenant_id", None) != tenant_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only update the selected tenant's storefront media",
+        )
+    if getattr(request.state, "tenant_role", None) not in {
+        "owner",
+        "admin",
+        "staff",
+        "platform_admin",
+    }:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Active owner, admin, or staff membership required",
+        )
+
+    content_type = (file.content_type or "").lower()
+    if content_type not in ALLOWED_IMAGE_MIME_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unsupported image MIME type. Allowed: JPEG, PNG, WebP, GIF, AVIF",
+        )
+
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is empty",
+        )
+    if len(raw_bytes) > max_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail=f"Image exceeds maximum allowed size of {max_bytes // (1024 * 1024)} MB",
+        )
+
+    tenant = await session.get(Tenant, tenant_id)
+    if tenant is None or not tenant.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found")
+
+    processed = process_image(raw_bytes, max_size=max_size)
+    image_url, _ = save_processed_image(processed, subdir=subdir)
+    old_url = getattr(tenant, field_name)
+    setattr(tenant, field_name, image_url)
+    tenant.updated_at = datetime.now(timezone.utc)
+
+    try:
+        await session.commit()
+        await session.refresh(tenant)
+    except Exception:
+        await session.rollback()
+        delete_saved_image(image_url)
+        raise
+
+    if old_url and old_url != image_url:
+        delete_saved_image(old_url)
+    return TenantRead.model_validate(tenant)
+
+
+@router.post(
+    "/{tenant_id}/storefront/logo",
+    response_model=TenantRead,
+    dependencies=[Depends(require_tenant_context)],
+)
+async def upload_tenant_storefront_logo_route(
+    tenant_id: uuid.UUID,
+    request: Request,
+    session: SessionDep,
+    file: UploadFile = File(...),
+) -> TenantRead:
+    """Upload and persist a tenant's storefront logo under /media/."""
+    return await _upload_storefront_image(
+        tenant_id=tenant_id,
+        file=file,
+        request=request,
+        session=session,
+        subdir="storefront/logos",
+        field_name="storefront_logo_url",
+        max_size=(600, 600),
+        max_bytes=MAX_LOGO_BYTES,
+    )
+
+
+@router.post(
+    "/{tenant_id}/storefront/hero-image",
+    response_model=TenantRead,
+    dependencies=[Depends(require_tenant_context)],
+)
+async def upload_tenant_storefront_hero_image_route(
+    tenant_id: uuid.UUID,
+    request: Request,
+    session: SessionDep,
+    file: UploadFile = File(...),
+) -> TenantRead:
+    """Upload and persist a tenant's storefront hero background image under /media/."""
+    return await _upload_storefront_image(
+        tenant_id=tenant_id,
+        file=file,
+        request=request,
+        session=session,
+        subdir="storefront/heroes",
+        field_name="storefront_hero_background_image_url",
+        max_size=(1920, 1080),
+        max_bytes=MAX_HERO_IMAGE_BYTES,
+    )
 
 
 @router.post(

@@ -33,6 +33,9 @@ TENANT_ROLE_PERMISSIONS = {
             "payments:read",
             "notifications:manage",
             "notifications:read",
+            "storefront:media",
+            "newsletter:read",
+            "newsletter:subscribe",
         }
     ),
     "customer": frozenset(
@@ -45,6 +48,7 @@ TENANT_ROLE_PERMISSIONS = {
             "payments:initiate",
             "payments:verify",
             "payments:reference",
+            "newsletter:subscribe",
         }
     ),
 }
@@ -80,6 +84,7 @@ def _guest_route_allowed(method: str, path: str) -> bool:
         "/payments/verify",
         "/payments/webhooks/paystack",
         "/payments/webhooks/stripe",
+        "/newsletter/subscribe",
     }:
         return True
     if method == "GET" and path.startswith("/payments/reference/"):
@@ -130,6 +135,14 @@ def _required_tenant_permission(method: str, path: str) -> str | None:
         return "payments:read"
     if path.startswith("/notifications"):
         return "notifications:manage" if method == "POST" and path == "/notifications" else "notifications:read"
+    if path == "/newsletter/subscribe":
+        return "newsletter:subscribe"
+    if path.startswith("/newsletter/subscribers"):
+        return "newsletter:read"
+    if path.startswith("/tenants/") and (
+        path.endswith("/storefront/logo") or path.endswith("/storefront/hero-image")
+    ):
+        return "storefront:media"
     return None
 
 

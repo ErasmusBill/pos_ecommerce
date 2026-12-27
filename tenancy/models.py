@@ -27,6 +27,7 @@ class Tenant(BaseDBModel, table=True):
     name: str
     slug: str = Field(index=True, unique=True)
     is_active: bool = Field(default=True)
+    storefront_layout: str = Field(default="editorial", max_length=24)
     storefront_logo_url: str | None = None
     theme_primary_color: str = Field(default="#2563EB", max_length=7)
     theme_secondary_color: str = Field(default="#E5E7EB", max_length=7)

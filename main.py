@@ -12,6 +12,7 @@ from config import settings
 from dbconfig.db import create_db_and_tables, engine
 from discount.routes import router as discount_router
 from inventory.routes import router as inventory_router
+from newsletter.routes import router as newsletter_router
 from notification.routes import router as notification_router
 from payments.routes import (
     paystack_webhook_router,
@@ -59,6 +60,7 @@ app.include_router(services_router)
 app.include_router(payments_router)
 app.include_router(paystack_webhook_router)
 app.include_router(notification_router)
+app.include_router(newsletter_router)
 
 
 @app.get("/health", tags=["health"])

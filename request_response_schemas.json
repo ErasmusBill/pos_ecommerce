@@ -246,7 +246,6 @@
       "users"
     ],
     "parameters": [],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -283,7 +282,6 @@
       "users"
     ],
     "parameters": [],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -439,7 +437,6 @@
         "description": "Number of items per page"
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -639,7 +636,6 @@
         "description": "Number of items per page"
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -727,7 +723,6 @@
         }
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -1257,7 +1252,6 @@
         "description": "Number of items per page"
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -1345,7 +1339,6 @@
         }
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -1604,7 +1597,6 @@
         }
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -2268,7 +2260,6 @@
         "description": "Number of items per page"
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -2389,7 +2380,6 @@
         "description": "Number of items per page"
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -2533,6 +2523,15 @@
                       "type": "null"
                     }
                   ]
+                },
+                "storefront_layout": {
+                  "type": "string",
+                  "enum": [
+                    "editorial",
+                    "marketplace"
+                  ],
+                  "title": "Storefront Layout",
+                  "default": "editorial"
                 },
                 "storefront_logo_url": {
                   "anyOf": [
@@ -3315,7 +3314,6 @@
         }
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -3336,6 +3334,15 @@
                 "slug": {
                   "type": "string",
                   "title": "Slug"
+                },
+                "storefront_layout": {
+                  "type": "string",
+                  "enum": [
+                    "editorial",
+                    "marketplace"
+                  ],
+                  "title": "Storefront Layout",
+                  "default": "editorial"
                 },
                 "storefront_logo_url": {
                   "anyOf": [
@@ -3921,7 +3928,6 @@
       "tenants"
     ],
     "parameters": [],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -4009,6 +4015,15 @@
                       "type": "null"
                     }
                   ]
+                },
+                "storefront_layout": {
+                  "type": "string",
+                  "enum": [
+                    "editorial",
+                    "marketplace"
+                  ],
+                  "title": "Storefront Layout",
+                  "default": "editorial"
                 },
                 "storefront_logo_url": {
                   "anyOf": [
@@ -4508,6 +4523,15 @@
                     }
                   ]
                 },
+                "storefront_layout": {
+                  "type": "string",
+                  "enum": [
+                    "editorial",
+                    "marketplace"
+                  ],
+                  "title": "Storefront Layout",
+                  "default": "editorial"
+                },
                 "storefront_logo_url": {
                   "anyOf": [
                     {
@@ -4946,6 +4970,21 @@
         "schema_name": "TenantStorefrontSettingsUpdate",
         "definition": {
           "properties": {
+            "storefront_layout": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "editorial",
+                    "marketplace"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storefront Layout"
+            },
             "storefront_logo_url": {
               "anyOf": [
                 {
@@ -5437,6 +5476,1007 @@
                       "type": "null"
                     }
                   ]
+                },
+                "storefront_layout": {
+                  "type": "string",
+                  "enum": [
+                    "editorial",
+                    "marketplace"
+                  ],
+                  "title": "Storefront Layout",
+                  "default": "editorial"
+                },
+                "storefront_logo_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Logo Url"
+                },
+                "theme_primary_color": {
+                  "type": "string",
+                  "title": "Theme Primary Color"
+                },
+                "theme_secondary_color": {
+                  "type": "string",
+                  "title": "Theme Secondary Color"
+                },
+                "theme_accent_color": {
+                  "type": "string",
+                  "title": "Theme Accent Color"
+                },
+                "theme_background_color": {
+                  "type": "string",
+                  "title": "Theme Background Color"
+                },
+                "theme_text_color": {
+                  "type": "string",
+                  "title": "Theme Text Color"
+                },
+                "theme_font_family": {
+                  "type": "string",
+                  "title": "Theme Font Family"
+                },
+                "storefront_currency": {
+                  "type": "string",
+                  "title": "Storefront Currency"
+                },
+                "storefront_locale": {
+                  "type": "string",
+                  "title": "Storefront Locale"
+                },
+                "storefront_announcement": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Announcement"
+                },
+                "storefront_hero_eyebrow": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Eyebrow"
+                },
+                "storefront_hero_title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Title"
+                },
+                "storefront_hero_emphasis": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Emphasis"
+                },
+                "storefront_hero_description": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Description"
+                },
+                "storefront_hero_background_template": {
+                  "type": "string",
+                  "enum": [
+                    "bloom",
+                    "sunrise",
+                    "botanical",
+                    "coastal",
+                    "lavender"
+                  ],
+                  "title": "Storefront Hero Background Template"
+                },
+                "storefront_hero_background_image_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Background Image Url"
+                },
+                "storefront_hero_overlay_color": {
+                  "type": "string",
+                  "title": "Storefront Hero Overlay Color"
+                },
+                "storefront_hero_overlay_opacity": {
+                  "type": "integer",
+                  "title": "Storefront Hero Overlay Opacity"
+                },
+                "storefront_button_text": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Button Text"
+                },
+                "storefront_button_shape": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "rounded",
+                        "pill",
+                        "square"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Button Shape"
+                },
+                "storefront_footer_tagline": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Tagline"
+                },
+                "storefront_footer_note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Note"
+                },
+                "storefront_catalog_eyebrow": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Eyebrow"
+                },
+                "storefront_catalog_title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Title"
+                },
+                "storefront_catalog_subtitle": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Subtitle"
+                },
+                "storefront_catalog_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Background Color"
+                },
+                "storefront_product_card_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Product Card Background Color"
+                },
+                "storefront_product_card_radius": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Product Card Radius"
+                },
+                "storefront_catalog_columns": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "enum": [
+                        2,
+                        3,
+                        4,
+                        5
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Columns"
+                },
+                "storefront_footer_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Background Color"
+                },
+                "storefront_footer_phone": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Phone"
+                },
+                "storefront_footer_location": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Location"
+                },
+                "storefront_footer_instagram_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Instagram Url"
+                },
+                "storefront_footer_facebook_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Facebook Url"
+                },
+                "storefront_footer_tiktok_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Tiktok Url"
+                },
+                "storefront_footer_whatsapp_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Whatsapp Url"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "title": "Created At"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "title": "Updated At"
+                }
+              },
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "slug",
+                "is_active",
+                "theme_primary_color",
+                "theme_secondary_color",
+                "theme_accent_color",
+                "theme_background_color",
+                "theme_text_color",
+                "theme_font_family",
+                "storefront_currency",
+                "storefront_locale",
+                "storefront_hero_background_template",
+                "storefront_hero_overlay_color",
+                "storefront_hero_overlay_opacity",
+                "created_at",
+                "updated_at"
+              ],
+              "title": "TenantRead"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema_name": "HTTPValidationError",
+            "definition": {
+              "properties": {
+                "detail": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  "type": "array",
+                  "title": "Detail"
+                }
+              },
+              "type": "object",
+              "title": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/tenants/{tenant_id}/storefront/logo",
+    "operationId": "upload_tenant_storefront_logo_route_tenants__tenant_id__storefront_logo_post",
+    "tags": [
+      "tenants"
+    ],
+    "parameters": [
+      {
+        "name": "tenant_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "title": "Tenant Id"
+        }
+      },
+      {
+        "name": "X-Tenant-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id.",
+          "title": "X-Tenant-Id"
+        },
+        "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
+      }
+    ],
+    "requestBody": {
+      "multipart/form-data": {
+        "schema_name": "Body_upload_tenant_storefront_logo_route_tenants__tenant_id__storefront_logo_post",
+        "definition": {
+          "properties": {
+            "file": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream",
+              "title": "File"
+            }
+          },
+          "type": "object",
+          "required": [
+            "file"
+          ],
+          "title": "Body_upload_tenant_storefront_logo_route_tenants__tenant_id__storefront_logo_post"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "TenantRead",
+            "definition": {
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "title": "Id"
+                },
+                "name": {
+                  "type": "string",
+                  "title": "Name"
+                },
+                "slug": {
+                  "type": "string",
+                  "title": "Slug"
+                },
+                "is_active": {
+                  "type": "boolean",
+                  "title": "Is Active"
+                },
+                "membership_role": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TenantMemberRole"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "storefront_layout": {
+                  "type": "string",
+                  "enum": [
+                    "editorial",
+                    "marketplace"
+                  ],
+                  "title": "Storefront Layout",
+                  "default": "editorial"
+                },
+                "storefront_logo_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Logo Url"
+                },
+                "theme_primary_color": {
+                  "type": "string",
+                  "title": "Theme Primary Color"
+                },
+                "theme_secondary_color": {
+                  "type": "string",
+                  "title": "Theme Secondary Color"
+                },
+                "theme_accent_color": {
+                  "type": "string",
+                  "title": "Theme Accent Color"
+                },
+                "theme_background_color": {
+                  "type": "string",
+                  "title": "Theme Background Color"
+                },
+                "theme_text_color": {
+                  "type": "string",
+                  "title": "Theme Text Color"
+                },
+                "theme_font_family": {
+                  "type": "string",
+                  "title": "Theme Font Family"
+                },
+                "storefront_currency": {
+                  "type": "string",
+                  "title": "Storefront Currency"
+                },
+                "storefront_locale": {
+                  "type": "string",
+                  "title": "Storefront Locale"
+                },
+                "storefront_announcement": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Announcement"
+                },
+                "storefront_hero_eyebrow": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Eyebrow"
+                },
+                "storefront_hero_title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Title"
+                },
+                "storefront_hero_emphasis": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Emphasis"
+                },
+                "storefront_hero_description": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Description"
+                },
+                "storefront_hero_background_template": {
+                  "type": "string",
+                  "enum": [
+                    "bloom",
+                    "sunrise",
+                    "botanical",
+                    "coastal",
+                    "lavender"
+                  ],
+                  "title": "Storefront Hero Background Template"
+                },
+                "storefront_hero_background_image_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Hero Background Image Url"
+                },
+                "storefront_hero_overlay_color": {
+                  "type": "string",
+                  "title": "Storefront Hero Overlay Color"
+                },
+                "storefront_hero_overlay_opacity": {
+                  "type": "integer",
+                  "title": "Storefront Hero Overlay Opacity"
+                },
+                "storefront_button_text": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Button Text"
+                },
+                "storefront_button_shape": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "rounded",
+                        "pill",
+                        "square"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Button Shape"
+                },
+                "storefront_footer_tagline": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Tagline"
+                },
+                "storefront_footer_note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Note"
+                },
+                "storefront_catalog_eyebrow": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Eyebrow"
+                },
+                "storefront_catalog_title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Title"
+                },
+                "storefront_catalog_subtitle": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Subtitle"
+                },
+                "storefront_catalog_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Background Color"
+                },
+                "storefront_product_card_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Product Card Background Color"
+                },
+                "storefront_product_card_radius": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Product Card Radius"
+                },
+                "storefront_catalog_columns": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "enum": [
+                        2,
+                        3,
+                        4,
+                        5
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Catalog Columns"
+                },
+                "storefront_footer_background_color": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Background Color"
+                },
+                "storefront_footer_phone": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Phone"
+                },
+                "storefront_footer_location": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Location"
+                },
+                "storefront_footer_instagram_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Instagram Url"
+                },
+                "storefront_footer_facebook_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Facebook Url"
+                },
+                "storefront_footer_tiktok_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Tiktok Url"
+                },
+                "storefront_footer_whatsapp_url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Storefront Footer Whatsapp Url"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "title": "Created At"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "title": "Updated At"
+                }
+              },
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "slug",
+                "is_active",
+                "theme_primary_color",
+                "theme_secondary_color",
+                "theme_accent_color",
+                "theme_background_color",
+                "theme_text_color",
+                "theme_font_family",
+                "storefront_currency",
+                "storefront_locale",
+                "storefront_hero_background_template",
+                "storefront_hero_overlay_color",
+                "storefront_hero_overlay_opacity",
+                "created_at",
+                "updated_at"
+              ],
+              "title": "TenantRead"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema_name": "HTTPValidationError",
+            "definition": {
+              "properties": {
+                "detail": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  "type": "array",
+                  "title": "Detail"
+                }
+              },
+              "type": "object",
+              "title": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/tenants/{tenant_id}/storefront/hero-image",
+    "operationId": "upload_tenant_storefront_hero_image_route_tenants__tenant_id__storefront_hero_image_post",
+    "tags": [
+      "tenants"
+    ],
+    "parameters": [
+      {
+        "name": "tenant_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "title": "Tenant Id"
+        }
+      },
+      {
+        "name": "X-Tenant-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id.",
+          "title": "X-Tenant-Id"
+        },
+        "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
+      }
+    ],
+    "requestBody": {
+      "multipart/form-data": {
+        "schema_name": "Body_upload_tenant_storefront_hero_image_route_tenants__tenant_id__storefront_hero_image_post",
+        "definition": {
+          "properties": {
+            "file": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream",
+              "title": "File"
+            }
+          },
+          "type": "object",
+          "required": [
+            "file"
+          ],
+          "title": "Body_upload_tenant_storefront_hero_image_route_tenants__tenant_id__storefront_hero_image_post"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "TenantRead",
+            "definition": {
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "title": "Id"
+                },
+                "name": {
+                  "type": "string",
+                  "title": "Name"
+                },
+                "slug": {
+                  "type": "string",
+                  "title": "Slug"
+                },
+                "is_active": {
+                  "type": "boolean",
+                  "title": "Is Active"
+                },
+                "membership_role": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TenantMemberRole"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "storefront_layout": {
+                  "type": "string",
+                  "enum": [
+                    "editorial",
+                    "marketplace"
+                  ],
+                  "title": "Storefront Layout",
+                  "default": "editorial"
                 },
                 "storefront_logo_url": {
                   "anyOf": [
@@ -5962,7 +7002,6 @@
         }
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -6159,11 +7198,9 @@
         }
       }
     ],
-    "requestBody": {},
     "responses": {
       "204": {
-        "description": "Successful Response",
-        "content": {}
+        "description": "Successful Response"
       },
       "422": {
         "description": "Validation Error",
@@ -6366,7 +7403,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -6453,7 +7489,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -6660,7 +7695,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -7171,7 +8205,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -7513,7 +8546,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -7608,7 +8640,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -7910,7 +8941,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -8125,7 +9155,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -8239,7 +9268,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -8444,7 +9472,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -8831,7 +9858,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -8918,7 +9944,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -9288,7 +10313,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -9398,7 +10422,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -9508,7 +10531,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -9618,7 +10640,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -10017,7 +11038,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -10113,7 +11133,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -10539,7 +11558,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -10625,7 +11643,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -10711,7 +11728,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -11042,7 +12058,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -11153,7 +12168,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -11591,7 +12605,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -11678,7 +12691,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -12346,7 +13358,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -12433,7 +13444,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -12693,7 +13703,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -12766,7 +13775,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -13275,7 +14283,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -13367,7 +14374,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -13481,7 +14487,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -13556,7 +14561,6 @@
         }
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -13823,7 +14827,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -13910,7 +14913,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -13997,7 +14999,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -14090,7 +15091,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -14187,7 +15187,6 @@
         "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
       }
     ],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",
@@ -14234,6 +15233,239 @@
     }
   },
   {
+    "method": "POST",
+    "path": "/newsletter/subscribe",
+    "operationId": "subscribe_newsletter_route_newsletter_subscribe_post",
+    "tags": [
+      "newsletter"
+    ],
+    "parameters": [
+      {
+        "name": "X-Tenant-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id.",
+          "title": "X-Tenant-Id"
+        },
+        "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
+      }
+    ],
+    "requestBody": {
+      "application/json": {
+        "schema_name": "NewsletterSubscribeRequest",
+        "definition": {
+          "properties": {
+            "email": {
+              "type": "string",
+              "format": "email",
+              "title": "Email"
+            }
+          },
+          "type": "object",
+          "required": [
+            "email"
+          ],
+          "title": "NewsletterSubscribeRequest",
+          "description": "Public payload to subscribe an email to a tenant's newsletter."
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "DataResponse_NewsletterSubscribeData_",
+            "definition": {
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "title": "Message"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/NewsletterSubscribeData"
+                }
+              },
+              "type": "object",
+              "required": [
+                "message",
+                "data"
+              ],
+              "title": "DataResponse[NewsletterSubscribeData]"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema_name": "HTTPValidationError",
+            "definition": {
+              "properties": {
+                "detail": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  "type": "array",
+                  "title": "Detail"
+                }
+              },
+              "type": "object",
+              "title": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/newsletter/subscribers",
+    "operationId": "list_newsletter_subscribers_route_newsletter_subscribers_get",
+    "tags": [
+      "newsletter"
+    ],
+    "parameters": [
+      {
+        "name": "search",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Filter subscribers by email",
+          "title": "Search"
+        },
+        "description": "Filter subscribers by email"
+      },
+      {
+        "name": "is_active",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Is Active"
+        }
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Page number (1-indexed)",
+          "default": 1,
+          "title": "Page"
+        },
+        "description": "Page number (1-indexed)"
+      },
+      {
+        "name": "page_size",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Number of items per page",
+          "default": 20,
+          "title": "Page Size"
+        },
+        "description": "Number of items per page"
+      },
+      {
+        "name": "X-Tenant-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id.",
+          "title": "X-Tenant-Id"
+        },
+        "description": "Required for anonymous storefront requests; authenticated requests must match the access token's tenant_id."
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema_name": "DataResponse_PaginatedResponse_NewsletterSubscriberRead__",
+            "definition": {
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "title": "Message"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/PaginatedResponse_NewsletterSubscriberRead_"
+                }
+              },
+              "type": "object",
+              "required": [
+                "message",
+                "data"
+              ],
+              "title": "DataResponse[PaginatedResponse[NewsletterSubscriberRead]]"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema_name": "HTTPValidationError",
+            "definition": {
+              "properties": {
+                "detail": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  "type": "array",
+                  "title": "Detail"
+                }
+              },
+              "type": "object",
+              "title": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
     "method": "GET",
     "path": "/health",
     "operationId": "health_check_health_get",
@@ -14241,7 +15473,6 @@
       "health"
     ],
     "parameters": [],
-    "requestBody": {},
     "responses": {
       "200": {
         "description": "Successful Response",

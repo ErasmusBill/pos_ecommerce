@@ -80,6 +80,7 @@ class TenantRead(BaseModel):
     slug: str
     is_active: bool
     membership_role: TenantMemberRole | None = None
+    storefront_layout: Literal["editorial", "marketplace"] = "editorial"
     storefront_logo_url: str | None = None
     theme_primary_color: str
     theme_secondary_color: str
@@ -128,6 +129,7 @@ class TenantStorefrontRead(BaseModel):
     id: uuid.UUID
     name: str
     slug: str
+    storefront_layout: Literal["editorial", "marketplace"] = "editorial"
     storefront_logo_url: str | None = None
     theme_primary_color: str
     theme_secondary_color: str
@@ -169,6 +171,7 @@ class TenantStorefrontRead(BaseModel):
 
 
 class TenantStorefrontSettingsUpdate(BaseModel):
+    storefront_layout: Literal["editorial", "marketplace"] | None = None
     storefront_logo_url: str | None = None
     theme_primary_color: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     theme_secondary_color: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
@@ -262,9 +265,13 @@ class TenantStorefrontSettingsUpdate(BaseModel):
         if value is None:
             return None
         normalized = value.strip()
+        if not normalized:
+            return None
+        if normalized.startswith("/media/"):
+            return normalized
         parsed = urlsplit(normalized)
         if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            raise ValueError("Hero background image URL must be an absolute HTTP(S) URL")
+            raise ValueError("Hero background image URL must be an absolute HTTP(S) URL or a /media/ path")
         return normalized
 
     @field_validator(
