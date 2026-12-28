@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -11,6 +12,7 @@ from common.cache import CacheBackend
 from common.response import CustomResponse
 from inventory.models import Category
 from sales.models import SaleItem
+from sales.selectors import invalidate_sale_cache
 from services.models import Service
 from services.schema import ServiceCreate, ServiceRead, ServiceUpdate
 from services.selectors import invalidate_service_cache
@@ -135,34 +137,24 @@ async def update_service(
 async def delete_service(
     session: AsyncSession, service_id: uuid.UUID, cache: CacheBackend | None = None
 ) -> CustomResponse:
-    """Delete a service and invalidate single-item and list caches."""
+    """Delete a service, detaching any historical sale items while preserving sales records."""
     service = await _get_service_or_404(session, service_id)
 
-    has_sales = (
-        await session.execute(
-            select(SaleItem.id).where(SaleItem.service_id == service_id).limit(1)
-        )
-    ).scalar_one_or_none()
-    if has_sales is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Cannot delete this service because sales have already been recorded for it. Deactivate it instead.",
-        )
-
     try:
+        # Detach service_id on historical sale items so receipts & revenue stay intact
+        await session.execute(
+            update(SaleItem)
+            .where(SaleItem.service_id == service_id)
+            .values(service_id=None)
+        )
         await session.delete(service)
         await session.commit()
-    except IntegrityError as exc:
-        await session.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Cannot delete this service because it is referenced by existing records. Deactivate it instead.",
-        ) from exc
     except Exception:
         await session.rollback()
         raise
 
     await invalidate_service_cache(cache, service_id)
+    await invalidate_sale_cache(cache)
     return CustomResponse(
         message="Service deleted successfully",
         status_code=status.HTTP_200_OK,
