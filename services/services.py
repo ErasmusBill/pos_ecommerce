@@ -10,6 +10,7 @@ from sqlmodel import select
 from common.cache import CacheBackend
 from common.response import CustomResponse
 from inventory.models import Category
+from sales.models import SaleItem
 from services.models import Service
 from services.schema import ServiceCreate, ServiceRead, ServiceUpdate
 from services.selectors import invalidate_service_cache
@@ -137,9 +138,26 @@ async def delete_service(
     """Delete a service and invalidate single-item and list caches."""
     service = await _get_service_or_404(session, service_id)
 
+    has_sales = (
+        await session.execute(
+            select(SaleItem.id).where(SaleItem.service_id == service_id).limit(1)
+        )
+    ).scalar_one_or_none()
+    if has_sales is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete this service because sales have already been recorded for it. Deactivate it instead.",
+        )
+
     try:
         await session.delete(service)
         await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete this service because it is referenced by existing records. Deactivate it instead.",
+        ) from exc
     except Exception:
         await session.rollback()
         raise

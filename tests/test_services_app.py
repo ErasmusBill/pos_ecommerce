@@ -228,3 +228,15 @@ def test_service_category_pos_sale_revenue_and_z_report(client: TestClient) -> N
         json={"status": "refunded"},
     )
     assert ref.status_code == 200 and ref.json()["data"]["status"] == "refunded"
+
+    # 5. Cannot delete a service that has sales recorded -> 409, deactivate instead
+    del_svc = client.delete(f"/services/{svc_id}", headers=admin_headers)
+    assert del_svc.status_code == 409
+    assert "Deactivate it instead" in del_svc.json()["detail"]
+
+    deact = client.patch(
+        f"/services/{svc_id}",
+        headers=admin_headers,
+        json={"is_active": False},
+    )
+    assert deact.status_code == 200 and deact.json()["data"]["is_active"] is False
