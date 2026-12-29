@@ -8,13 +8,10 @@ from newsletter.models import NewsletterSubscriber
 from newsletter.schema import NewsletterSubscriberRead
 
 
-async def list_newsletter_subscribers(
-    session: AsyncSession,
-    params: PaginationParams,
-    search: str | None = None,
-    is_active: bool | None = None,
-) -> CustomResponse:
+async def list_newsletter_subscribers(session: AsyncSession, params: PaginationParams,
+search: str | None = None, is_active: bool | None = None,) -> CustomResponse:
     """Return paginated newsletter subscribers for the active tenant."""
+    
     stmt = select(NewsletterSubscriber).order_by(NewsletterSubscriber.created_at.desc())
     if search:
         stmt = stmt.where(NewsletterSubscriber.email.ilike(f"%{search.strip().lower()}%"))

@@ -9,10 +9,9 @@ from newsletter.models import NewsletterSubscriber
 from newsletter.schema import NewsletterSubscribeData, NewsletterSubscribeRequest
 
 
-async def subscribe_to_newsletter(
-    session: AsyncSession, data: NewsletterSubscribeRequest
-) -> CustomResponse:
+async def subscribe_to_newsletter(session: AsyncSession, data: NewsletterSubscribeRequest) -> CustomResponse:
     """Upsert or reactivate a newsletter subscription for the active tenant."""
+    
     normalized_email = str(data.email).strip().lower()
     subscriber = (
         await session.execute(
