@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from fastapi import HTTPException, status
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -20,6 +21,7 @@ from discount.selectors import invalidate_discount_cache
 from discount.services import compute_discount
 from inventory.models import InventoryTransaction, Product, TransactionType
 from inventory.selectors import invalidate_product_cache
+from payments.models import PaymentTransaction
 from sales.models import (
     DeliveryStatus,
     DeliveryTracking,
@@ -31,6 +33,7 @@ from sales.models import (
     SaleItemType,
     SaleStatus,
     SaleTag,
+    SaleTagLink,
     ShiftStatus,
 )
 from services.models import Service
@@ -389,6 +392,38 @@ async def create_sale(session: AsyncSession, data: SaleCreate, cache: CacheBacke
     )
 
 
+async def _restore_sale_stock(session: AsyncSession, sale: Sale) -> list[Product]:
+    """Restore inventory stock for product items in a sale."""
+    if not sale.items:
+        return []
+    product_ids = list({item.product_id for item in sale.items if item.product_id is not None})
+    if not product_ids:
+        return []
+    products_list = list(
+        (await session.execute(select(Product).where(Product.id.in_(product_ids))))
+        .scalars()
+        .all()
+    )
+    products_by_id = {p.id: p for p in products_list}
+    restored_products: list[Product] = []
+    for item in sale.items:
+        if item.product_id is None:
+            continue
+        product = products_by_id.get(item.product_id)
+        if product is not None:
+            product.quantity += item.quantity
+            product.updated_at = datetime.now(timezone.utc)
+            restored_products.append(product)
+            session.add(
+                InventoryTransaction(
+                    product_id=product.id,
+                    quantity=item.quantity,
+                    transaction_type=TransactionType.RETURN,
+                )
+            )
+    return restored_products
+
+
 async def update_sale_status(session: AsyncSession, sale_id: uuid.UUID, data: SaleStatusUpdate, cache: CacheBackend | None = None) -> CustomResponse:
     """Transition sale status and restore inventory stock on cancel/refund."""
     sale = await _get_sale_or_404(session, sale_id)
@@ -406,33 +441,7 @@ async def update_sale_status(session: AsyncSession, sale_id: uuid.UUID, data: Sa
         )
 
     restoring = data.status in (SaleStatus.CANCELLED, SaleStatus.REFUNDED)
-    restored_products: list[Product] = []
-
-    if restoring and sale.items:
-        product_ids = list({item.product_id for item in sale.items if item.product_id is not None})
-        products_by_id: dict[uuid.UUID, Product] = {}
-        if product_ids:
-            products_list = list(
-                (await session.execute(select(Product).where(Product.id.in_(product_ids))))
-                .scalars()
-                .all()
-            )
-            products_by_id = {p.id: p for p in products_list}
-        for item in sale.items:
-            if item.product_id is None:
-                continue
-            product = products_by_id.get(item.product_id)
-            if product is not None:
-                product.quantity += item.quantity
-                product.updated_at = datetime.now(timezone.utc)
-                restored_products.append(product)
-                session.add(
-                    InventoryTransaction(
-                        product_id=product.id,
-                        quantity=item.quantity,
-                        transaction_type=TransactionType.RETURN,
-                    )
-                )
+    restored_products = await _restore_sale_stock(session, sale) if restoring else []
 
     sale.status = data.status
     sale.updated_at = datetime.now(timezone.utc)
@@ -451,6 +460,43 @@ async def update_sale_status(session: AsyncSession, sale_id: uuid.UUID, data: Sa
     return CustomResponse(
         message="Sale status updated successfully",
         data=SaleRead.model_validate(updated),
+        status_code=status.HTTP_200_OK,
+    )
+
+
+async def delete_sale(
+    session: AsyncSession, sale_id: uuid.UUID, cache: CacheBackend | None = None
+) -> CustomResponse:
+    """Delete a sale and its dependent records, restoring stock if not yet cancelled/refunded."""
+    sale = await _get_sale_or_404(session, sale_id)
+    receipt_number = sale.receipt_number
+
+    restored_products: list[Product] = []
+    if sale.status not in (SaleStatus.CANCELLED, SaleStatus.REFUNDED):
+        restored_products = await _restore_sale_stock(session, sale)
+
+    try:
+        await session.execute(
+            delete(PaymentTransaction).where(PaymentTransaction.sale_id == sale_id)
+        )
+        await session.execute(
+            delete(DiscountUsage).where(DiscountUsage.sale_id == sale_id)
+        )
+        await session.execute(
+            delete(SaleTagLink).where(SaleTagLink.sale_id == sale_id)
+        )
+        await session.delete(sale)
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
+
+    await invalidate_sale_cache(cache, sale_id, receipt_number=receipt_number)
+    for product in restored_products:
+        await invalidate_product_cache(cache, product.id, sku=product.sku, barcode=product.barcode)
+
+    return CustomResponse(
+        message="Sale deleted successfully",
         status_code=status.HTTP_200_OK,
     )
 

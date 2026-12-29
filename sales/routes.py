@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from common.cache import CacheDep
 from common.pagination import PaginatedResponse, PaginationDep
 from common.rate_limit import rate_limit
-from common.response import CustomResponse, DataResponse
+from common.response import CustomResponse, DataResponse, MessageResponse
 from dbconfig.db import get_session
 from tenancy.dependencies import require_tenant_context
 from sales.models import SaleChannel, SaleStatus
@@ -39,6 +39,7 @@ from sales.services import (
     close_pos_shift,
     create_sale,
     create_sale_tag,
+    delete_sale,
     open_pos_shift,
     update_sale_delivery,
     update_sale_status,
@@ -186,3 +187,11 @@ async def update_sale_status_route(sale_id: uuid.UUID, data: SaleStatusUpdate, s
 )
 async def update_sale_delivery_route(sale_id: uuid.UUID, data: DeliveryUpdate, session: SessionDep, cache: CacheDep) -> CustomResponse:
     return await update_sale_delivery(session, sale_id, data, cache)
+
+
+@router.delete(
+    "/{sale_id}",
+    response_model=MessageResponse,
+)
+async def delete_sale_route(sale_id: uuid.UUID, session: SessionDep, cache: CacheDep) -> CustomResponse:
+    return await delete_sale(session, sale_id, cache)

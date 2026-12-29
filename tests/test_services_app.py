@@ -239,3 +239,55 @@ def test_service_category_pos_sale_revenue_and_z_report(client: TestClient) -> N
     assert sale_after.json()["data"]["items"][0]["item_type"] == "service"
     assert sale_after.json()["data"]["items"][0]["service_id"] is None
     assert sale_after.json()["data"]["items"][0]["product_name"] == "Braiding"
+
+    # 6. Deleting the refunded service sale removes it cleanly
+    del_sale = client.delete(f"/sales/{sdata['id']}", headers=admin_headers)
+    assert del_sale.status_code == 200, del_sale.text
+    assert client.get(f"/sales/{sdata['id']}", headers=admin_headers).status_code == 404
+    assert client.delete(f"/sales/{sdata['id']}", headers=admin_headers).status_code == 404
+
+
+def test_delete_completed_product_sale_restores_stock(client: TestClient) -> None:
+    admin_headers = {"Authorization": f"Bearer {app.state.test_tenant_token}"}
+    cat_id = client.post(
+        "/inventory/categories",
+        headers=admin_headers,
+        json={"name": "Delete Sale Cat"},
+    ).json()["data"]["id"]
+    prod = client.post(
+        "/inventory/products",
+        headers=admin_headers,
+        json={
+            "name": "Test Shampoo",
+            "sku": "DEL-SHAMP-01",
+            "selling_price": "25.00",
+            "cost_price": "10.00",
+            "quantity": 10,
+            "category_id": cat_id,
+        },
+    ).json()["data"]
+
+    sale = client.post(
+        "/sales",
+        headers=admin_headers,
+        json={
+            "channel": "pos",
+            "payment_method": "cash",
+            "amount_paid": "50.00",
+            "items": [{"product_id": prod["id"], "quantity": 2}],
+        },
+    )
+    assert sale.status_code == 201, sale.text
+    sale_id = sale.json()["data"]["id"]
+
+    # Stock dropped from 10 to 8
+    after_sale = client.get(f"/inventory/products/{prod['id']}", headers=admin_headers)
+    assert after_sale.json()["data"]["quantity"] == 8
+
+    # Delete completed sale -> stock restored back to 10
+    deleted = client.delete(f"/sales/{sale_id}", headers=admin_headers)
+    assert deleted.status_code == 200, deleted.text
+    assert client.get(f"/sales/{sale_id}", headers=admin_headers).status_code == 404
+
+    after_del = client.get(f"/inventory/products/{prod['id']}", headers=admin_headers)
+    assert after_del.json()["data"]["quantity"] == 10
